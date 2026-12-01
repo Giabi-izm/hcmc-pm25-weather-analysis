@@ -1,5 +1,6 @@
-# Du lieu va ket qua dau ra (khong day len GitHub)
-data/
+# Du lieu trung gian va ket qua dau ra (khong day len GitHub)
+data/interim/
+data/processed/
 ket_qua/
 
 # Moi truong ao va bo nho dem Python
