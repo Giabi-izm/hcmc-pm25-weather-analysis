@@ -1,0 +1,16 @@
+# Thu vien xu ly va phan tich du lieu
+pandas>=2.2.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+PyYAML>=6.0.1
+
+# Goi API (khi can cap nhat du lieu tho)
+requests>=2.31.0
+
+# Kiem thu va dinh dang ma nguon
+pytest>=8.0.0
+ruff>=0.4.0
+
+# Notebook khao sat du lieu
+ipykernel>=6.29.0
+jupyter>=1.0.0
