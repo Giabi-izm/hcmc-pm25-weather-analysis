@@ -1,4 +1,10 @@
 import pandas as pd
+from pandas.api.types import (
+    is_numeric_dtype,
+    is_string_dtype,
+    is_datetime64_any_dtype,
+    is_bool_dtype
+)
 
 class TapDuLieuSach:
     """ Đóng gói dataframe sạch"""
@@ -27,6 +33,54 @@ class TapDuLieuSach:
     def __repr__(self):
         so_dong, so_cot = self._bang.shape
         return f"{type(self).__name__}(so_dong = {so_dong}, so_cot = {so_cot})"
+
+class BoLamSachDuLieu:
+    def __init__(self, cau_hinh):
+        self._cau_hinh = cau_hinh
+        self._thong_ke = {
+            "Gia_tri_thieu" : 0,
+            "Ban_ghi_trung" : 0,
+            "Kieu_sai" : 0,
+            "Danh_muc_chuan_hoa" : 0
+        }
+    
+    @property
+    def thong_ke(self):
+        """ Trả về bản sao của từ điển self._thong_ke"""
+        return dict(self._thong_ke)
+    
+    @staticmethod
+    def xac_dinh_mua(thang, thang_mua_kho):
+        """ Phân loại mùa khô hay mưa dựa vào tháng"""
+        return "mua_kho" if thang in thang_mua_kho else "mua_mua"
+
+    @staticmethod
+    def dem_so_gia_tri_thieu(df):
+        """ Đếm số giá trị thiếu trong dataframe"""
+        return df.isna().sum().sum()
+
+    def xu_ly_gia_tri_thieu(self, df):
+        """ Xoá dòng có giá trị thiếu nếu len(df) > 10000, cột datatime bị thiếu, ngược lại điền giá trị mode nếu cột có kiểu chữ và mean nếu cột có kiểu số"""
+        if len(df) > 10000:
+            return df.dropna()
+        for cot in df.columns:
+            if is_numeric_dtype(df[cot]):
+                df[cot] = df[cot].fillna(df[cot].mean())
+            elif is_string_dtype(df[cot]) or is_bool_dtype(df[cot]):
+                df[cot] = df[cot].fillna(df[cot.mode()[0]])
+            else:
+                df = df.dropna(subset = [cot])
+        return df
+    
+
+            
+
+
+
+
+
+    
+
 
 data = {
     "Tên": ["An", "Bình", "Chi"],
