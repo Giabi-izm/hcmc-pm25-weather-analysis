@@ -147,13 +147,44 @@ class BoLamSachDuLieu:
     
     @staticmethod
     def dem_nguong_sai(df, tu_dien):
-        """ Đếm số cột có ngưỡng số liệu sai"""
-        pass
+        """Đếm số cột có giá trị nằm ngoài ngưỡng hoặc danh mục hợp lệ trong tu_dien."""
+        if df.empty:
+            return 0
+        dem = 0
+        for ten, nguong in tu_dien.items():
+            if ten not in df.columns:
+                continue
+            if is_numeric_dtype(df[ten]):
+                min_val, max_val = nguong
+                thap_hon = min_val is not None and (df[ten] < min_val).any()
+                cao_hon = max_val is not None and (df[ten] > max_val).any()
+                if thap_hon or cao_hon:
+                    dem += 1
+            elif is_string_dtype(df[ten]):
+                if not df[ten].dropna().isin(nguong).all():
+                    dem += 1
+            else:
+                raise TypeError(f"Không xác định được kiểu dữ liệu của cột {ten}")
+        return dem
 
     @staticmethod
     def xu_ly_nguong_sai(df, tu_dien):
-        """ Xử lý các cột có giá trị sai ngưỡng cho phép"""
-        pass
+        """Loại bỏ các dòng có giá trị nằm ngoài ngưỡng hoặc danh mục hợp lệ."""
+        df = df.copy()
+        for ten, nguong in tu_dien.items():
+            if ten not in df.columns:
+                continue
+            if is_numeric_dtype(df[ten]):
+                min_val, max_val = nguong
+                if min_val is not None:
+                    df = df[df[ten] >= min_val]
+                if max_val is not None:
+                    df = df[df[ten] <= max_val]
+            elif is_string_dtype(df[ten]):
+                df = df[df[ten].isin(nguong)]
+            else:
+                raise TypeError(f"Không xác định được kiểu dữ liệu của cột {ten}")
+        return df
 
     @staticmethod
     def dem_so_danh_muc_can_chuan_hoa(df, tu_dien):
