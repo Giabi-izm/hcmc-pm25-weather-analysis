@@ -1,7 +1,7 @@
 # PHÂN CÔNG CÔNG VIỆC (3 THÀNH VIÊN)
 
-**Đề tài:** Tác động của mùa mưa và thời tiết đến nồng độ bụi mịn PM2.5 tại TP.HCM (2024–2026)  
-**Nguyên tắc phân công:** Cả 3 thành viên đều trực tiếp lập trình Python, đều thiết kế lớp hướng đối tượng (OOP), đều xử lý dữ liệu với `pandas` & `numpy`, đều tự viết kiểm thử `pytest` và tự viết phần báo cáo/slide cho mô-đun của mình.
+**Đề tài:** Tác động của mùa mưa và thời tiết đến nồng độ bụi mịn PM2.5 tại TP.HCM (2024–2026)
+**Nguyên tắc phân công:** Cả 3 thành viên đều trực tiếp lập trình Python, đều thiết kế lớp hướng đối tượng (OOP), đều xử lý dữ liệu với `pandas` & `numpy` và đều tự viết kiểm thử `pytest` cho mô-đun của mình.
 
 ---
 
@@ -9,26 +9,27 @@
 
 | Kiến thức bắt buộc trong học phần | Thành viên 1 | Thành viên 2 | Thành viên 3 |
 | :--- | :--- | :--- | :--- |
-| **Tệp Python phụ trách** | `cau_hinh.py`, `lop_co_so.py`, `nap.py`, `__init__.py` | `lam_sach.py`, `1.0-khao-sat-ban-dau.ipynb` | `phan_tich.py`, `bieu_do.py`, `chay.py` |
+| **Tệp Python phụ trách** | `tai_du_lieu.py`, `cau_hinh.py`, `lop_co_so.py`, `nap.py`, `__init__.py`, `1.0-khao-sat-ban-dau.ipynb` | `lam_sach.py`, `chay.py` | `phan_tich.py`, `bieu_do.py` |
 | **Hàm công khai (Mục 5.2)** | `nap_du_lieu` | `lam_sach`, `thong_ke_lam_sach` | `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do` |
 | **Thiết kế lớp OOP (Mục 5.1)** | `CauHinh`, `BoNapDuLieu(ABC)`, `BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon` | `TapDuLieuSach`, `BoLamSachDuLieu` | `BoPhanTichPM25`, `BoVeBieuDo` |
 | **Quan hệ OOP & Decorator** | Kế thừa `abc.ABC`, `@abstractmethod`, Quan hệ chứa, `@classmethod`, `@property`, `@staticmethod` | Quan hệ chứa (nhận `CauHinh`), `@property`, `@staticmethod` | Quan hệ chứa (nhận `CauHinh`), `@property`, `@staticmethod` |
-| **Phương thức đặc biệt (Dunder)** | `__repr__`, `__eq__` | `__len__`, `__getitem__`, `__eq__`, `__repr__` | `__repr__`, `__getitem__` (hoặc `__len__`) |
-| **Ngoại lệ tự định nghĩa** | Định nghĩa cây `LoiDuAnError(Exception)` & phát `LoiCauHinhError`, `LoiNapDuLieuError`, `LoiGhepBangError` | Phát `DuLieuRongError`, `ThieuCotError` | Phát `ThieuCotError`, `DuLieuRongError` & bắt ngoại lệ tại `chay.py` |
-| **Thư viện `pandas` & `numpy`** | Đọc CSV/JSON, xử lý múi giờ, `merge` theo khoá, kiểm tra mảng khoá bằng `numpy` | Làm sạch 4 khuyết tật, ` regex`, `groupby` gộp trùng giờ, lọc ngưỡng vector hoá bằng `numpy` | Tính thống kê vector hoá bằng `numpy`, `groupby`, bảng chéo, cửa sổ trượt (`rolling`/`shift`), `matplotlib` |
-| **Kiểm thử `pytest` (Mục 5.5)** | `tests/test_nap.py` ($\ge 5$ hàm test) | `tests/test_lam_sach.py` ($\ge 5$ hàm test + tạo `tests/du_lieu_mau/`) | `tests/test_phan_tich.py`, `tests/test_bieu_do.py` ($\ge 6$ hàm test) |
-| **Báo cáo, Slide & Đầu mối tài liệu** | Viết 3 trang Báo cáo + 3 Slide phần mình; **chủ trì ghép hoàn chỉnh `README.md` & đóng gói kho Git** | Viết 3 trang Báo cáo + 3 Slide phần mình + `tu_dien_du_lieu.md`; **chủ trì ghép hoàn chỉnh `tai_lieu/BAO_CAO.pdf`** | Viết 3–4 trang Báo cáo + 4 Slide phần mình + xuất `ket_qua/`; **chủ trì ghép hoàn chỉnh `tai_lieu/SLIDE.pdf`** |
+| **Phương thức đặc biệt (Dunder)** | `__repr__`, `__eq__` | `__len__`, `__getitem__`, `__eq__`, `__repr__` | `__repr__`, `__getitem__`, `__len__` |
+| **Ngoại lệ tự định nghĩa** | Định nghĩa cây `LoiDuAnError(Exception)` & phát `LoiCauHinhError`, `LoiNapDuLieuError`, `LoiGhepBangError` | Phát `DuLieuRongError`, `ThieuCotError` & bắt ngoại lệ tại `chay.py` | Phát `ThieuCotError`, `DuLieuRongError` |
+| **Thư viện `pandas` & `numpy`** | Đọc CSV/JSON, xử lý múi giờ, `merge` theo khoá, kiểm tra mảng khoá & khảo sát 4 khuyết tật bằng `numpy`/`pandas` | Làm sạch 4 khuyết tật, `regex`, `groupby` gộp trùng giờ, lọc ngưỡng vector hoá bằng `numpy` | Tính thống kê vector hoá bằng `numpy`, `groupby`, bảng chéo, cửa sổ trượt (`rolling`/`shift`), `matplotlib` |
+| **Kiểm thử `pytest` (Mục 5.5)** | `tests/test_nap.py` ($\ge 5$ hàm test) | `tests/test_lam_sach.py` ($\ge 5$ hàm test gồm làm sạch & CLI `chay.py` + tạo `tests/du_lieu_mau/`) | `tests/test_phan_tich.py`, `tests/test_bieu_do.py` ($\ge 6$ hàm test) |
+| **Tài liệu kỹ thuật & Đóng gói** | `data/raw/CACH_LAY_DU_LIEU.md`, `tai_lieu/tu_dien_du_lieu.md`; **chủ trì kiểm tra & đóng gói kho Git** | Xuất `ket_qua/`; **viết hoàn chỉnh `README.md` (8 mục)** | Xuất 4 biểu đồ `.png` (`ket_qua/hinh/`) & chỉ số phân tích |
 
 ---
 
-## 1. Thành viên 1 — OOP Cấu hình, Trừu tượng hoá Nạp đa nguồn & Hợp nhất dữ liệu
+## 1. Thành viên 1 — OOP Cấu hình, Nạp đa nguồn & Khảo sát dữ liệu thô
 
 ### Những việc cần làm
-1. **Chuẩn bị và lưu bộ đệm dữ liệu thô (`data/raw/`):**
-   - Gọi REST API có phân trang của OpenAQ v3 (`limit=1000&page=...`) lưu cache vào `data/raw/` và cập nhật `data/raw/weather_hcm.json` đến hết `2026-11-30` để dữ liệu sau hợp nhất đạt **25.000–30.000 dòng**.
-   - Tạo `data/raw/CACH_LAY_DU_LIEU.md` (nếu dữ liệu $> 200\text{ MB}$), quản lý `.gitignore`, `requirements.txt`, `PHAN_CONG.md`, `DUONG_DAN_KHO.txt`.
+1. **Lưu trữ dữ liệu ngoài, viết mã tải dữ liệu tự động (`tai_du_lieu.py`) & quản lý tệp gốc:**
+   - Đưa bộ dữ liệu thô đã có sẵn (`hcmc_openaq_raw.csv`, `weather_hcm.json`) lên kho lưu trữ công khai (**Google Drive** hoặc **Kaggle**).
+   - Viết tệp `tai_du_lieu.py` (đọc đường dẫn/liên kết tải từ `cau_hinh.yaml`, không hardcode) để người chấm chỉ cần chạy lệnh tải dữ liệu tự động về đúng thư mục `data/raw/`, kiểm tra đầy đủ tệp và sẵn sàng chạy toàn bộ dự án (`python tai_du_lieu.py` $\rightarrow$ `python chay.py --giai-doan tat-ca`).
+   - Viết hoàn chỉnh `data/raw/CACH_LAY_DU_LIEU.md` (nguồn gốc OpenAQ v3 & Open-Meteo, liên kết Google Drive/Kaggle, phạm vi thời gian/trạm đo và hướng dẫn chạy lệnh tải); quản lý `PHAN_CONG.md`, `DUONG_DAN_KHO.txt`, kiểm tra `.gitignore` và `requirements.txt`.
 2. **Thiết kế lớp OOP cơ sở và cấu hình (`cau_hinh.yaml`, `cau_hinh.py`, `lop_co_so.py`):**
-   - `cau_hinh.yaml`: Khai báo toàn bộ đường dẫn tương đối, tên cột, ngưỡng lọc, quy tắc chuẩn hoá trạm và `seed: 20262`.
+   - `cau_hinh.yaml`: Khai báo toàn bộ đường dẫn tương đối, liên kết tải dữ liệu từ Google Drive/Kaggle, tên cột, ngưỡng lọc, quy tắc chuẩn hoá trạm và `seed: 20262`.
    - Lớp `CauHinh` (`src/pm25_hcm/cau_hinh.py`): Đọc và kiểm tra tính hợp lệ của `cau_hinh.yaml`; cài đặt `@classmethod def tu_tep(...)`, các `@property` truy xuất tham số, và cài đè `__repr__`, `__eq__`.
    - Hệ thống ngoại lệ (`src/pm25_hcm/lop_co_so.py`): Định nghĩa lớp gốc `LoiDuAnError(Exception)` và các lớp con `LoiCauHinhError`, `LoiNapDuLieuError`, `ThieuCotError`, `DuLieuRongError`, `LoiGhepBangError`.
    - Lớp trừu tượng `BoNapDuLieu(ABC)` (`src/pm25_hcm/lop_co_so.py`): Có `@abstractmethod def nap(self) -> pd.DataFrame`, `@property`, `@staticmethod` kiểm tra tệp và `__repr__`.
@@ -37,9 +38,12 @@
    - Lớp con `BoNapThoiTiet(BoNapDuLieu)`: Cài đè `nap()`, làm phẳng JSON Open-Meteo, chuyển múi giờ từ `GMT/UTC` sang `Asia/Ho_Chi_Minh (+07:00)` tạo khoá `thoi_diem_gio`.
    - Lớp `BoHopNhatNguon`: Nhận `CauHinh`, `BoNapOpenAQ`, `BoNapThoiTiet` qua `__init__` (**quan hệ chứa — Composition**), dùng `numpy` & `pandas` kiểm tra tính duy nhất của khoá bên phải và thực hiện `merge(..., on="thoi_diem_gio", how="left", validate="many_to_one")`.
    - Viết hàm vỏ mỏng `nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame` và xuất 6 hàm công khai tại `src/pm25_hcm/__init__.py`.
-4. **Viết kiểm thử và tài liệu phần mình:**
+4. **Khảo sát dữ liệu thô (`notebooks/1.0-khao-sat-ban-dau.ipynb`) & Từ điển dữ liệu:**
+   - Dùng `pandas` và `numpy` khảo sát định lượng 4 nhóm khuyết tật trên dữ liệu thô trước khi bàn giao cho Thành viên 2 làm sạch.
+   - Viết `tai_lieu/tu_dien_du_lieu.md` mô tả đầy đủ ý nghĩa, kiểu, đơn vị, miền giá trị từng cột.
+5. **Viết kiểm thử và đóng gói kho (`tests/test_nap.py`):**
    - Viết `tests/test_nap.py` ($\ge 5$ hàm test): Kiểm thử lớp `CauHinh`, `BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon` và hàm `nap_du_lieu` (cả ca thường lẫn ca biên `pytest.raises`).
-   - Viết phần Nguồn dữ liệu, Thiết kế lớp OOP & Hợp nhất nguồn (~3 trang cho `BAO_CAO.pdf` và 3 trang cho `SLIDE.pdf`); **chủ trì tổng hợp hoàn chỉnh tệp `README.md` (đủ 8 mục bắt buộc) và kiểm tra gói nộp cuối cùng**.
+   - **Chủ trì kiểm tra cấu trúc thư mục và đóng gói kho nộp cuối cùng**.
 
 ### Yêu cầu cần đạt được
 - **Đạt chuẩn OOP (Mục 5.1):** Có lớp trừu tượng `abc.ABC` + `@abstractmethod` với 2 lớp con cài đè; có quan hệ chứa trong `BoHopNhatNguon`; có `@classmethod`, `@staticmethod`, `@property`; cài đè `__repr__` và `__eq__` có sử dụng thực tế; phát đúng ngoại lệ kế thừa từ `Exception`.
@@ -49,13 +53,10 @@
 
 ---
 
-## 2. Thành viên 2 — OOP Làm sạch, Chuẩn hoá dữ liệu, Biến đổi đặc trưng & Kiểm thử ca biên
+## 2. Thành viên 2 — OOP Làm sạch, Chuẩn hoá dữ liệu, Điều phối CLI (`chay.py`) & `README.md`
 
 ### Những việc cần làm
-1. **Khảo sát dữ liệu bằng Python (`notebooks/1.0-khao-sat-ban-dau.ipynb`) & Từ điển dữ liệu:**
-   - Dùng `pandas` và `numpy` khảo sát định lượng 4 nhóm khuyết tật trên dữ liệu thô.
-   - Viết `tai_lieu/tu_dien_du_lieu.md` mô tả đầy đủ ý nghĩa, kiểu, đơn vị, miền giá trị từng cột.
-2. **Thiết kế lớp OOP và lập trình làm sạch dữ liệu (`src/pm25_hcm/lam_sach.py`):**
+1. **Thiết kế lớp OOP và lập trình làm sạch dữ liệu (`src/pm25_hcm/lam_sach.py`):**
    - Lớp `TapDuLieuSach`: Đóng gói `DataFrame` sạch cùng siêu dữ liệu; cài đè có mục đích 4 phương thức đặc biệt **`__len__`** (trả về số dòng), **`__getitem__`** (trích xuất cột/lát cắt dữ liệu), **`__eq__`** (so sánh hai tập dữ liệu sạch để kiểm chứng tính bất biến), **`__repr__`** (hiển thị tóm tắt đối tượng) và gọi thực tế các phương thức này trong mã/test.
    - Lớp `BoLamSachDuLieu`: Nhận đối tượng `CauHinh` qua `__init__` (**quan hệ chứa — Composition**), cài đặt các **`@property`** (như `bang_thong_ke`, `danh_sach_cot_bat_buoc`) và **`@staticmethod`** (chuẩn hoá chuỗi bằng biểu thức chính quy `re`, kiểm tra miền giá trị bằng `numpy`), thực hiện:
      1. **Xử lý giá trị thiếu:** Loại bỏ bản ghi thiếu giá trị mục tiêu `pm25` (như 6.000 dòng trống của trạm `US Diplomatic Post`), bỏ các cột trống 100%, nội suy các khoảng khuyết ngắn của biến khí tượng theo cấu hình.
@@ -66,25 +67,34 @@
    - Viết 2 hàm công khai vỏ mỏng khởi tạo đối tượng lớp và gọi phương thức:
      - `lam_sach(df: pd.DataFrame) -> pd.DataFrame`
      - `thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]`
+2. **Lập trình điểm vào CLI (`chay.py`):**
+   - Dùng `argparse` nhận `--giai-doan` (`nap`, `lam-sach`, `phan-tich`, `bieu-do`, `tat-ca`) và `--cau-hinh`.
+   - Kết nối các lớp của cả 3 thành viên theo luồng dữ liệu một chiều (`data/raw/` $\rightarrow$ `data/interim/` $\rightarrow$ `data/processed/` $\rightarrow$ `ket_qua/`).
+   - Thiết lập `logging` ghi vào `ket_qua/nhat_ky.log`, xuất bảng tổng hợp ra `ket_qua/bang/*.csv` và xuất tệp tổng hợp kết quả `ket_qua/tom_tat.json` theo đúng khuôn Mục 5.4.
 3. **Tạo dữ liệu mẫu và viết kiểm thử (`tests/du_lieu_mau/`, `tests/test_lam_sach.py`):**
    - Tạo các tệp dữ liệu mẫu nhỏ (**$< 100\text{ KB}$**) trong `tests/du_lieu_mau/`, trong đó có tệp mẫu đã tính tay chính xác số lượng 4 loại khuyết tật.
-   - Viết `tests/test_lam_sach.py`: Kiểm thử các phương thức của `TapDuLieuSach`, `BoLamSachDuLieu`, hàm `lam_sach` và `thong_ke_lam_sach`.
-4. **Viết tài liệu phần mình:**
-   - Viết mục *Quyết định làm sạch dữ liệu* cho `README.md`; viết phần Khảo sát 4 khuyết tật, Thiết kế lớp làm sạch & Kiểm thử (~3 trang cho `BAO_CAO.pdf` và 3 trang cho `SLIDE.pdf`); **chủ trì ghép nối bài viết của 3 thành viên và định dạng hoàn chỉnh tệp `tai_lieu/BAO_CAO.pdf` (8–12 trang)**.
+   - Viết `tests/test_lam_sach.py`: Kiểm thử các phương thức của `TapDuLieuSach`, `BoLamSachDuLieu`, hàm `lam_sach`, `thong_ke_lam_sach` và kiểm thử CLI `chay.py`.
+4. **Hoàn thiện `README.md`:**
+   - **Phụ trách viết hoàn chỉnh toàn bộ tệp `README.md`** (đủ 8 mục bắt buộc, đối chiếu số liệu trực tiếp từ `ket_qua/tom_tat.json`).
 
 ### Yêu cầu cần đạt được
-- **Đạt chuẩn OOP (Mục 5.1):** Hai lớp `TapDuLieuSach` và `BoLamSachDuLieu` có trách nhiệm đơn nhất; có quan hệ chứa với `CauHinh`; dùng thực tế 4 phương thức đặc biệt (`__len__`, `__getitem__`, `__eq__`, `__repr__`), `@property` và `@staticmethod`; chủ động phát ngoại lệ tự định nghĩa (`DuLieuRongError`, `ThieuCotError`).
+- **Đạt chuẩn OOP (Mục 5.1):** Hai lớp `TapDuLieuSach` và `BoLamSachDuLieu` có trách nhiệm đơn nhất; có quan hệ chứa với `CauHinh`; dùng thực tế 4 phương thức đặc biệt (`__len__`, `__getitem__`, `__eq__`, `__repr__`), `@property` và `@staticmethod`; chủ động phát ngoại lệ tự định nghĩa (`DuLieuRongError`, `ThieuCotError`) và bắt ngoại lệ sạch tại `chay.py`.
 - **Đạt hợp đồng hàm `lam_sach` & `thong_ke_lam_sach` (Mục 5.2):**
   - `lam_sach(df)` **không ghi tệp**, **không sửa `df` truyền vào**, gọi 2 lần trên cùng một `df` cho 2 kết quả bằng nhau hoàn toàn.
   - `thong_ke_lam_sach(truoc, sau)` trả về từ điển có **đúng 4 khoá**: `"gia_tri_thieu"`, `"ban_ghi_trung"`, `"kieu_sai"`, `"danh_muc_chuan_hoa"` với giá trị là `int`.
+- **Đạt chuẩn CLI `chay.py` & `tom_tat.json` (Mục 5.3, 5.4):**
+  - Mỗi giai đoạn xong in đúng 1 dòng `[xong] <giai-doan>`, ghi chi tiết số dòng vào/ra/loại vào `ket_qua/nhat_ky.log`.
+  - Chạy thành công thoát mã `0`; có lỗi hoặc sai `--giai-doan` thì in rõ tệp/cột lỗi và thoát mã khác `0` (**không để lộ traceback**).
+  - Chạy `--giai-doan tat-ca` offline hoàn toàn dưới **5 phút**, sinh ra `ket_qua/tom_tat.json` khớp 100% số liệu với `README.md`.
 - **Đạt chuẩn Kiểm thử ca biên & bất biến (Mục 5.5):**
   - Đủ **3 kiểm thử ca biên bắt buộc** dùng `pytest.raises`: **bảng rỗng**, **bảng thiếu một cột bắt buộc**, **cột toàn giá trị thiếu**.
   - Đủ **1 kiểm thử bất biến**: so sánh kết quả `thong_ke_lam_sach` với đáp số tính tay trên tệp mẫu nhỏ.
+  - Mỗi hàm công khai (`lam_sach`, `thong_ke_lam_sach`) có $\ge 2$ hàm kiểm thử cùng kiểm thử CLI `chay.py` chạy qua với `pytest -q`.
 - **Đạt chuẩn PEP 8 & Git (Mục 5.6, 5.8):** Mã tuân thủ PEP 8 ($\le 100$ ký tự/dòng), đủ type hints và docstring theo khuôn; cá nhân có **$\ge 10$ commit** rõ nghĩa.
 
 ---
 
-## 3. Thành viên 3 — OOP Phân tích Vector hoá NumPy, Trực quan hoá & Điều phối CLI (`chay.py`)
+## 3. Thành viên 3 — OOP Phân tích Vector hoá NumPy & Trực quan hoá dữ liệu
 
 ### Những việc cần làm
 1. **Thiết kế lớp OOP và lập trình phân tích số liệu (`src/pm25_hcm/phan_tich.py`):**
@@ -102,22 +112,14 @@
      - `h3_pm25_theo_cuong_do_mua_va_tre.png`: Mức giảm $PM_{2.5}$ trung bình theo cường độ mưa và độ trễ 1–3 giờ sau mưa.
      - `h4_tuong_quan_thoi_tiet_va_chu_ky_gio.png`: Chu kỳ $PM_{2.5}$ theo 24 giờ trong ngày giữa hai mùa và tương quan với nhiệt độ, độ ẩm, lượng mưa, tốc độ gió.
    - Viết hàm công khai vỏ mỏng: `ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]`.
-3. **Lập trình điểm vào CLI (`chay.py`):**
-   - Dùng `argparse` nhận `--giai-doan` (`nap`, `lam-sach`, `phan-tich`, `bieu-do`, `tat-ca`) và `--cau-hinh`.
-   - Kết nối các lớp của cả 3 thành viên theo luồng dữ liệu một chiều (`data/raw/` $\rightarrow$ `data/interim/` $\rightarrow$ `data/processed/` $\rightarrow$ `ket_qua/`).
-   - Thiết lập `logging` ghi vào `ket_qua/nhat_ky.log`, xuất bảng tổng hợp ra `ket_qua/bang/*.csv` và xuất tệp tổng hợp kết quả `ket_qua/tom_tat.json` theo đúng khuôn Mục 5.4.
-4. **Viết kiểm thử và tài liệu phần mình:**
+3. **Viết kiểm thử (`tests/test_phan_tich.py`, `tests/test_bieu_do.py`):**
    - Viết `tests/test_phan_tich.py` và `tests/test_bieu_do.py` ($\ge 6$ hàm test: kiểm thử thường và ca biên `pytest.raises` cho `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do`).
-   - Viết mục *Câu hỏi phân tích* và *Kết quả chính* cho `README.md`; viết phần Phân tích kết quả, Diễn giải biểu đồ & Giới hạn kết luận (~3–4 trang cho `BAO_CAO.pdf` và 4 trang cho `SLIDE.pdf`); **chủ trì ghép nối slide của 3 thành viên và định dạng hoàn chỉnh tệp `tai_lieu/SLIDE.pdf` (phục vụ 10 phút thuyết trình)**.
 
 ### Yêu cầu cần đạt được
-- **Đạt chuẩn OOP (Mục 5.1):** Hai lớp `BoPhanTichPM25` và `BoVeBieuDo` có trách nhiệm đơn nhất; có quan hệ chứa với `CauHinh`; có `@property`, `@staticmethod`, cài đè `__repr__`, `__getitem__`/`__len__` có mục đích; phát đúng ngoại lệ `ThieuCotError` khi tên cột trong `theo` không có trong `df`.
+- **Đạt chuẩn OOP (Mục 5.1):** Hai lớp `BoPhanTichPM25` và `BoVeBieuDo` có trách nhiệm đơn nhất; có quan hệ chứa với `CauHinh`; có `@property`, `@staticmethod`, cài đè `__repr__`, `__getitem__`/`__len__` có mục đích; phát đúng ngoại lệ `ThieuCotError` khi tên cột trong `theo` không có trong `df` và `DuLieuRongError` khi bảng rỗng.
 - **Đạt hợp đồng 3 hàm công khai & biểu đồ (Mục 5.2, 5.7, 8.4):**
+  - `tong_hop(df, theo)` nhóm dữ liệu chính xác theo danh sách cột `theo`, không hardcode tên cột và phát `ThieuCotError` nếu thiếu cột.
   - `tra_loi_cau_hoi(df)` trả về `dict[str, object]` có từ 3 khoá trở lên, trả lời đủ 3 vế câu hỏi; cố định `seed` để chạy 2 lần ra kết quả giống hệt nhau.
   - `ve_bieu_do(df, thu_muc_ra)` chỉ ghi vào `thu_muc_ra`, trả về `list[Path]` gồm các tệp `.png` **$\ge 150\text{ dpi}$**, không gọi `plt.show()`, có dùng cột từ Nguồn 2, đủ nhãn trục + đơn vị + chú giải và không cắt trục gây hiểu nhầm.
-  - Không đưa nội dung ngoài phạm vi (Mục 2.2: mô hình dự báo ML, kiểm định giả thuyết `p-value`, `t-test`, bootstrap) vào mã và báo cáo.
-- **Đạt chuẩn CLI `chay.py` & `tom_tat.json` (Mục 5.3, 5.4):**
-  - Mỗi giai đoạn xong in đúng 1 dòng `[xong] <giai-doan>`, ghi chi tiết số dòng vào/ra/loại vào `ket_qua/nhat_ky.log`.
-  - Chạy thành công thoát mã `0`; có lỗi hoặc sai `--giai-doan` thì in rõ tệp/cột lỗi và thoát mã khác `0` (**không để lộ traceback**).
-  - Chạy `--giai-doan tat-ca` offline hoàn toàn dưới **5 phút**, sinh ra `ket_qua/tom_tat.json` khớp 100% số liệu với `README.md`, `BAO_CAO.pdf` và `SLIDE.pdf`.
+  - Không đưa nội dung ngoài phạm vi (Mục 2.2: mô hình dự báo ML, kiểm định giả thuyết `p-value`, `t-test`, bootstrap) vào mã nguồn và kết quả.
 - **Đạt chuẩn Kiểm thử, PEP 8 & Git (Mục 5.5, 5.6, 5.8):** Mỗi hàm trong 3 hàm (`tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do`) có $\ge 2$ hàm kiểm thử chạy qua với `pytest -q`; mã tuân thủ PEP 8 ($\le 100$ ký tự/dòng), đủ type hints và docstring theo khuôn; cá nhân có **$\ge 10$ commit** rõ nghĩa.
