@@ -1,3 +1,4 @@
+from os import stat
 import pandas as pd
 from pandas.api.types import (
     is_numeric_dtype,
@@ -59,7 +60,8 @@ class BoLamSachDuLieu:
         """ Đếm số giá trị thiếu trong dataframe"""
         return df.isna().sum().sum()
 
-    def xu_ly_gia_tri_thieu(self, df):
+    @staticmethod
+    def xu_ly_gia_tri_thieu(df):
         """ Xoá dòng có giá trị thiếu nếu len(df) > 10000, cột datatime bị thiếu, ngược lại điền giá trị mode nếu cột có kiểu chữ và mean nếu cột có kiểu số"""
         if len(df) > 10000:
             return df.dropna()
@@ -72,14 +74,58 @@ class BoLamSachDuLieu:
                 df = df.dropna(subset = [cot])
         return df
     
+    @staticmethod
+    def dem_so_ban_ghi_trung(df):
+        """ Đếm số bản ghi trùng giờ"""
+        return df["thoi_diem_gio"].duplicated().sum()
 
-            
+    @staticmethod
+    def gop_ban_ghi_trung(df):
+        """ Giữ lại bản ghi index thấp hơn trong số các bản ghi trùng"""
+        df = df.drop_duplicates(subset = ["thoi_diem_gio"], keep = "first")
+        return df
 
+    @staticmethod
+    def dem_kieu_sai(df, tu_dien):
+        """ Đếm số cột có kiểu dữ liệu sai"""
+        pass
 
-
-
-
+    @staticmethod
+    def xu_ly_kieu_sai(df, tu_dien):
+        """ Chuyển đổi kiểu dữ liệu của cột sai về đúng"""
+        pass
     
+    @staticmethod
+    def dem_nguong_sai(df, tu_dien):
+        """ Đếm số cột có ngưỡng số liệu sai"""
+        pass
+
+    @staticmethod
+    def xu_ly_nguong_sai(df, tu_dien):
+        """ Xử lý các cột có giá trị sai ngưỡng cho phép"""
+        pass
+
+    @staticmethod
+    def dem_so_danh_muc_can_chuan_hoa(df, tu_dien):
+        """ Đếm số danh mục cần chuẩn hoá"""
+        pass
+
+    @staticmethod
+    def chuan_hoa_danh_muc(df, tu_dien):
+        """ Chuẩn hoá danh mục"""
+        pass
+
+    def tao_cot_dan_xuat(self, df):
+        """ Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua"""
+        pass
+
+    def thuc_hien(self, df, tu_dien_kieu_du_lieu, tu_dien_nguong, tu_dien_danh_muc):
+        """ Thực hiện làm sach dữ liệu: xử lý thiếu, gộp trùng giờ, lọc kiểu/ngưỡng sai, chuẩn hoá danh mục, tạo cột dẫn xuất"""
+        pass
+    def thong_ke_thuc_hien(self):
+        """ Thống kê số liệu trong self._thong_ke"""
+        pass
+
 
 
 data = {
