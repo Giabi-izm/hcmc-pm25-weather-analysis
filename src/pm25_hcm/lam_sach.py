@@ -1,10 +1,13 @@
+from datetime import datetime
 from os import stat
 import pandas as pd
 from pandas.api.types import (
     is_numeric_dtype,
+    is_integer_dtype,
+    is_float_dtype,
     is_string_dtype,
     is_datetime64_any_dtype,
-    is_bool_dtype
+    is_bool_dtype,
 )
 
 class TapDuLieuSach:
@@ -39,10 +42,10 @@ class BoLamSachDuLieu:
     def __init__(self, cau_hinh):
         self._cau_hinh = cau_hinh
         self._thong_ke = {
-            "Gia_tri_thieu" : 0,
-            "Ban_ghi_trung" : 0,
-            "Kieu_sai" : 0,
-            "Danh_muc_chuan_hoa" : 0
+            "gia_tri_thieu" : 0,
+            "ban_ghi_trung" : 0,
+            "kieu_sai" : 0,
+            "danh_muc_chuan_hoa" : 0
         }
     
     @property
@@ -54,6 +57,11 @@ class BoLamSachDuLieu:
     def xac_dinh_mua(thang, thang_mua_kho):
         """ Phân loại mùa khô hay mưa dựa vào tháng"""
         return "mua_kho" if thang in thang_mua_kho else "mua_mua"
+    
+    @staticmethod
+    def loai_bo_cot_thua(df, ds_cot_thua):
+        """ Loại bỏ các cột thừa """
+        pass
 
     @staticmethod
     def dem_so_gia_tri_thieu(df):
@@ -63,13 +71,16 @@ class BoLamSachDuLieu:
     @staticmethod
     def xu_ly_gia_tri_thieu(df):
         """ Xoá dòng có giá trị thiếu nếu len(df) > 10000, cột datatime bị thiếu, ngược lại điền giá trị mode nếu cột có kiểu chữ và mean nếu cột có kiểu số"""
+        df = df.copy()
         if len(df) > 10000:
             return df.dropna()
         for cot in df.columns:
-            if is_numeric_dtype(df[cot]):
+            if cot == "pm25":
+                df.dropna(subset = [cot])
+            elif is_numeric_dtype(df[cot]):
                 df[cot] = df[cot].fillna(df[cot].mean())
             elif is_string_dtype(df[cot]) or is_bool_dtype(df[cot]):
-                df[cot] = df[cot].fillna(df[cot.mode()[0]])
+                df[cot] = df[cot].fillna(df[cot].mode()[0])
             else:
                 df = df.dropna(subset = [cot])
         return df
@@ -77,23 +88,62 @@ class BoLamSachDuLieu:
     @staticmethod
     def dem_so_ban_ghi_trung(df):
         """ Đếm số bản ghi trùng giờ"""
+        df = df.copy()
         return df["thoi_diem_gio"].duplicated().sum()
 
     @staticmethod
-    def gop_ban_ghi_trung(df):
+    def gop_ban_ghi_trung(df, ds_khoa):
         """ Giữ lại bản ghi index thấp hơn trong số các bản ghi trùng"""
-        df = df.drop_duplicates(subset = ["thoi_diem_gio"], keep = "first")
+        df = df.copy()
+        df = df.drop_duplicates(subset = [ten for ten in ds_khoa], keep = "first")
         return df
+    
+    @staticmethod
+    def _dung_kieu(cot_series, kieu_mong_muon):
+        """Kiểm tra một Series có đúng kiểu dữ liệu mong muốn hay không."""
+        if kieu_mong_muon is int:
+            return is_integer_dtype(cot_series)
+        if kieu_mong_muon is float:
+            return is_float_dtype(cot_series)
+        if kieu_mong_muon is str:
+            return is_string_dtype(cot_series)
+        if kieu_mong_muon is bool:
+            return is_bool_dtype(cot_series)
+        if kieu_mong_muon is datetime:
+            return is_datetime64_any_dtype(cot_series)
+        return False
 
     @staticmethod
     def dem_kieu_sai(df, tu_dien):
-        """ Đếm số cột có kiểu dữ liệu sai"""
-        pass
+        """Đếm số cột có kiểu dữ liệu sai so với tu_dien."""
+        dem = 0
+        for ten, kieu in tu_dien.items():
+            if ten in df.columns and not BoLamSachDuLieu._dung_kieu(df[ten], kieu):
+                dem += 1
+        return dem
 
     @staticmethod
     def xu_ly_kieu_sai(df, tu_dien):
-        """ Chuyển đổi kiểu dữ liệu của cột sai về đúng"""
-        pass
+        """Chuyển đổi kiểu dữ liệu của các cột sai về kiểu đúng trong tu_dien."""
+        df = df.copy()
+        for ten, kieu in tu_dien.items():
+            if ten not in df.columns or BoLamSachDuLieu._dung_kieu(df[ten], kieu):
+                continue
+            if kieu is float:
+                df[ten] = pd.to_numeric(df[ten], errors="coerce").astype(float)
+            elif kieu is int:
+                so = pd.to_numeric(df[ten], errors="coerce")
+                df[ten] = so.fillna(0).astype(int)
+            elif kieu is str:
+                df[ten] = df[ten].astype(str)
+            elif kieu is bool:
+                df[ten] = df[ten].astype(bool)
+            elif kieu is datetime:
+                df[ten] = pd.to_datetime(df[ten], errors="coerce")
+            else:
+                raise TypeError(f"Không hỗ trợ kiểu dữ liệu: {kieu}")
+        return df
+
     
     @staticmethod
     def dem_nguong_sai(df, tu_dien):
@@ -119,14 +169,21 @@ class BoLamSachDuLieu:
         """ Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua"""
         pass
 
-    def thuc_hien(self, df, tu_dien_kieu_du_lieu, tu_dien_nguong, tu_dien_danh_muc):
+    def thuc_hien(self, df):
         """ Thực hiện làm sach dữ liệu: xử lý thiếu, gộp trùng giờ, lọc kiểu/ngưỡng sai, chuẩn hoá danh mục, tạo cột dẫn xuất"""
+        # raise DuLieuRongError
+        # ThieuCotError
         pass
-    def thong_ke_thuc_hien(self):
+
+    def thong_ke_thuc_hien(self, df):
         """ Thống kê số liệu trong self._thong_ke"""
         pass
 
+def lam_sach(df):
+    pass
 
+def thong_ke_lam_sach(df):
+    pass
 
 data = {
     "Tên": ["An", "Bình", "Chi"],
