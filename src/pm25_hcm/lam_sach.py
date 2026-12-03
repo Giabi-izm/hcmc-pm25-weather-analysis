@@ -364,9 +364,25 @@ class BoLamSachDuLieu:
         self.thuc_hien(df)
         return self.thong_ke
 
-def lam_sach(df):
-    pass
+def _lay_cau_hinh_mac_dinh(cau_hinh=None):
+    """Lấy đối tượng CauHinh mặc định nếu không được truyền vào."""
+    if cau_hinh is not None:
+        return cau_hinh
+    try:
+        from .cau_hinh import CauHinh
 
-def thong_ke_lam_sach(df):
-    pass
+        return CauHinh.tu_tep()
+    except Exception:
+        return {}
+
+def lam_sach(df, cau_hinh=None):
+    """Làm sạch bảng dữ liệu mà không sửa df đầu vào hay ghi tệp."""
+    bo_lam_sach = BoLamSachDuLieu(_lay_cau_hinh_mac_dinh(cau_hinh))
+    return bo_lam_sach.thuc_hien(df).bang
+
+
+def thong_ke_lam_sach(truoc, sau=None, cau_hinh=None):
+    """Trả về từ điển thống kê 4 nhóm khuyết tật: gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa."""
+    bo_lam_sach = BoLamSachDuLieu(_lay_cau_hinh_mac_dinh(cau_hinh))
+    return bo_lam_sach.thong_ke_thuc_hien(truoc)
 
