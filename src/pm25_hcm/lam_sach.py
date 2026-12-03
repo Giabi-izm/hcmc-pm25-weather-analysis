@@ -9,7 +9,7 @@ from pandas.api.types import (
     is_datetime64_any_dtype,
     is_bool_dtype,
 )
-from .lop_co_so import ThieuCotError
+from .lop_co_so import ThieuCotError, DuLieuRongError
 
 class TapDuLieuSach:
     """ Đóng gói dataframe sạch"""
@@ -60,9 +60,24 @@ class BoLamSachDuLieu:
         return "mua_kho" if thang in thang_mua_kho else "mua_mua"
     
     @staticmethod
+    def kiem_tra_cot_bat_buoc(df, cot_bat_buoc):
+        """Kiểm tra bảng có đủ cột bắt buộc và không có cột nào toàn giá trị thiếu."""
+        thieu = [c for c in cot_bat_buoc if c not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Thiếu các cột bắt buộc: {thieu}")
+        for c in cot_bat_buoc:
+            if df[c].isna().all():
+                raise DuLieuRongError(f"Cột bắt buộc '{c}' toàn giá trị thiếu")
+
+    @staticmethod
     def loai_bo_cot_thua(df, ds_cot_thua):
         """ Loại bỏ các cột thừa """
-        pass
+        df = df.copy()
+        for cot in ds_cot_thua:
+            if cot not in df.columns:
+                continue
+            df = df.drop(cot, axis=1)
+        return df
 
     @staticmethod
     def dem_so_gia_tri_thieu(df):
@@ -228,20 +243,126 @@ class BoLamSachDuLieu:
         df = BoLamSachDuLieu.chuan_hoa_ten_tram(df, tu_dien_ten_tram)
         df = BoLamSachDuLieu.chuan_hoa_don_vi_do(df, tu_dien_don_vi)
         return df
-        
-    def tao_cot_dan_xuat(self, df):
-        """ Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua"""
-        pass
+    
+    @staticmethod
+    def tao_cot_dan_xuat(
+        df,
+        nguong_who=15.0,
+        nguong_co_mua=0.1,
+        nguong_mua_vua_to=2.5,
+        thang_mua_kho=(12, 1, 2, 3, 4),
+    ):
+        """Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua."""
+        df = df.copy()
+        cot_bat_buoc = ("thoi_diem_gio", "precipitation")
+        for cot in cot_bat_buoc:
+            if cot not in df.columns:
+                raise ThieuCotError(f"Dataframe không có cột {cot}")
+        if "pm25" not in df.columns and "value" not in df.columns:
+            raise ThieuCotError("Dataframe không có cột pm25 hoặc value")
 
+        thoi_gian = pd.to_datetime(df["thoi_diem_gio"], errors="coerce")
+        df["nam"] = thoi_gian.dt.year
+        df["thang"] = thoi_gian.dt.month
+        df["gio"] = thoi_gian.dt.hour
+        df["mua"] = df["thang"].apply(
+            lambda t: BoLamSachDuLieu.xac_dinh_mua(t, thang_mua_kho)
+        )
+
+        cot_pm25 = "pm25" if "pm25" in df.columns else "value"
+        df["vuot_who"] = df[cot_pm25] > nguong_who
+        df["co_mua"] = df["precipitation"] >= nguong_co_mua
+        df["muc_mua"] = pd.cut(
+            df["precipitation"],
+            bins=[-float("inf"), nguong_co_mua, nguong_mua_vua_to, float("inf")],
+            labels=["khong_mua", "mua_nhe", "mua_vua_to"],
+            right=False,
+        ).astype(str)
+        return df
+        
     def thuc_hien(self, df):
-        """ Thực hiện làm sach dữ liệu: xử lý thiếu, gộp trùng giờ, lọc kiểu/ngưỡng sai, chuẩn hoá danh mục, tạo cột dẫn xuất"""
-        # raise DuLieuRongError
-        # ThieuCotError
-        pass
+        """Thực hiện làm sạch dữ liệu: xử lý thiếu, gộp trùng giờ, lọc kiểu/ngưỡng sai, chuẩn hoá danh mục, tạo cột dẫn xuất."""
+        # 1. Kiểm tra bảng rỗng và lấy cấu hình
+        if df.empty:
+            raise DuLieuRongError("Dataframe rỗng")
+        cfg = self._cau_hinh.du_lieu if hasattr(self._cau_hinh, "du_lieu") else self._cau_hinh
+        cfg_ls = cfg.get("lam_sach", {})
+        cfg_tg = cfg.get("thoi_gian", {})
+        cfg_pt = cfg.get("phan_tich", {})
+
+        # 2. Kiểm tra thiếu cột bắt buộc và cột toàn giá trị thiếu
+        cot_bat_buoc = cfg_ls.get("cot_bat_buoc_sau_hop_nhat", [])
+        self.kiem_tra_cot_bat_buoc(df, cot_bat_buoc)
+
+        # 3. Loại bỏ các cột thừa theo cấu hình
+        df_sach = self.loai_bo_cot_thua(df, cfg_ls.get("cot_bo_hoan_toan", []))
+
+        # 4. Đếm và xử lý giá trị thiếu
+        so_thieu = int(self.dem_so_gia_tri_thieu(df_sach))
+        df_sach = self.xu_ly_gia_tri_thieu(df_sach)
+
+        # 5. Đếm và xử lý bản ghi trùng giờ
+        so_trung = int(self.dem_so_ban_ghi_trung(df_sach))
+        ds_khoa = [k for k in ("location_id", "sensor_id", "parameter_name", "thoi_diem_gio") if k in df_sach.columns]
+        if not ds_khoa:
+            ds_khoa = ["thoi_diem_gio"]
+        df_sach = self.gop_ban_ghi_trung(df_sach, ds_khoa)
+
+        # 6. Đếm và xử lý kiểu dữ liệu sai
+        tu_dien_kieu = {
+            "thoi_diem_gio": datetime,
+            "location_id": int,
+            "sensor_id": int,
+            "value": float,
+            "temperature_2m": float,
+            "relative_humidity_2m": float,
+            "precipitation": float,
+            "wind_speed_10m": float,
+        }
+        so_kieu_sai = int(self.dem_kieu_sai(df_sach, tu_dien_kieu))
+        df_sach = self.xu_ly_kieu_sai(df_sach, tu_dien_kieu)
+
+        # 7. Đếm và loại bỏ các dòng có giá trị nằm ngoài ngưỡng hợp lệ
+        gioi_han = cfg_ls.get("gioi_han_gia_tri", {})
+        tu_dien_nguong = {
+            "value": (gioi_han.get("pm25_min", 0.0), gioi_han.get("pm25_max", 500.0)),
+            "relative_humidity_2m": (gioi_han.get("do_am_min", 0.0), gioi_han.get("do_am_max", 100.0)),
+            "temperature_2m": (gioi_han.get("nhiet_do_min", 5.0), gioi_han.get("nhiet_do_max", 50.0)),
+            "precipitation": (gioi_han.get("luong_mua_min", 0.0), None),
+            "wind_speed_10m": (gioi_han.get("toc_do_gio_min", 0.0), None),
+            "parameter_name": ("pm25",),
+        }
+        so_nguong_sai = int(self.dem_nguong_sai(df_sach, tu_dien_nguong))
+        df_sach = self.xu_ly_nguong_sai(df_sach, tu_dien_nguong)
+
+        # 8. Đếm và chuẩn hoá danh mục (tên trạm, đơn vị đo)
+        tu_dien_tram = cfg_ls.get("chuan_hoa_ten_tram", {})
+        tu_dien_don_vi = cfg_ls.get("chuan_hoa_don_vi", {})
+        so_danh_muc = int(self.dem_so_danh_muc_can_chuan_hoa(df_sach, tu_dien_tram, tu_dien_don_vi))
+        df_sach = self.chuan_hoa_danh_muc(df_sach, tu_dien_tram, tu_dien_don_vi)
+
+        # 9. Tạo các cột dẫn xuất (nam, thang, gio, mua, vuot_who, co_mua, muc_mua)
+        df_sach = self.tao_cot_dan_xuat(
+            df_sach,
+            nguong_who=cfg_pt.get("nguong_who", 15.0),
+            nguong_co_mua=cfg_pt.get("nguong_co_mua", 0.1),
+            nguong_mua_vua_to=cfg_pt.get("nguong_mua_vua_to", 2.5),
+            thang_mua_kho=cfg_tg.get("thang_mua_kho", [12, 1, 2, 3, 4]),
+        )
+
+        # 10. Cập nhật thống kê 4 nhóm khuyết tật và trả về TapDuLieuSach
+        self._thong_ke = {
+            "gia_tri_thieu": so_thieu,
+            "ban_ghi_trung": so_trung,
+            "kieu_sai": so_kieu_sai + so_nguong_sai,
+            "danh_muc_chuan_hoa": so_danh_muc,
+        }
+        return TapDuLieuSach(df_sach)
 
     def thong_ke_thuc_hien(self, df):
-        """ Thống kê số liệu trong self._thong_ke"""
-        pass
+        """Thống kê số lượng 4 nhóm khuyết tật trên df và trả về từ điển self.thong_ke."""
+        self.thuc_hien(df)
+        return self.thong_ke
 
 def lam_sach(df):
     pass
@@ -249,28 +370,3 @@ def lam_sach(df):
 def thong_ke_lam_sach(df):
     pass
 
-data = {
-    "Tên": ["An", "Bình", "Chi"],
-    "Tuổi": [20, 25, 22],
-    "Điểm": [8.5, 7.0, 9.0],
-    "Temp": [1, 2, 3]
-}
-df = pd.DataFrame(data)
-tap_du_lieu_sach_cua_duc = TapDuLieuSach(df)
-print(tap_du_lieu_sach_cua_duc)
-print(tap_du_lieu_sach_cua_duc.bang)
-print(len(tap_du_lieu_sach_cua_duc))
-print(tap_du_lieu_sach_cua_duc["Tên"])
-print(tap_du_lieu_sach_cua_duc[1])
-print(tap_du_lieu_sach_cua_duc == tap_du_lieu_sach_cua_duc)
-
-new_row = {
-    "Tên": ["Dũng"],
-    "Tuổi": [24],
-    "Điểm": [9.5],
-    "Temp": [4]
-}
-new_df = pd.DataFrame(new_row)
-df_concated = pd.concat([df, new_df], ignore_index = True)
-tap_du_lieu_sach_cua_duc_moi = TapDuLieuSach(df_concated)
-print(tap_du_lieu_sach_cua_duc == tap_du_lieu_sach_cua_duc_moi)
