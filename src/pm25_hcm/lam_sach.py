@@ -9,6 +9,7 @@ from pandas.api.types import (
     is_datetime64_any_dtype,
     is_bool_dtype,
 )
+from .lop_co_so import ThieuCotError
 
 class TapDuLieuSach:
     """ Đóng gói dataframe sạch"""
@@ -185,17 +186,49 @@ class BoLamSachDuLieu:
             else:
                 raise TypeError(f"Không xác định được kiểu dữ liệu của cột {ten}")
         return df
+    
+    @staticmethod
+    def chuan_hoa_ten_tram(df, tu_dien):
+        """Chuẩn hoá tên trạm theo từ điển ánh xạ và loại bỏ khoảng trắng thừa."""
+        df = df.copy()
+        if "location_name" not in df.columns:
+            raise ThieuCotError("Dataframe không có cột location_name")
+        cot_sach = df["location_name"].astype(str).str.split().str.join(" ")
+        df["location_name"] = cot_sach.replace(tu_dien).str.rstrip(".")
+        return df
 
     @staticmethod
-    def dem_so_danh_muc_can_chuan_hoa(df, tu_dien):
-        """ Đếm số danh mục cần chuẩn hoá"""
-        pass
+    def chuan_hoa_don_vi_do(df, tu_dien):
+        """Chuẩn hoá đơn vị đo theo từ điển ánh xạ."""
+        df = df.copy()
+        if "parameter_units" not in df.columns:
+            raise ThieuCotError("Dataframe không có cột parameter_units")
+        cot_sach = df["parameter_units"].astype(str).str.split().str.join(" ")
+        df["parameter_units"] = cot_sach.replace(tu_dien)
+        return df
 
     @staticmethod
-    def chuan_hoa_danh_muc(df, tu_dien):
-        """ Chuẩn hoá danh mục"""
-        pass
+    def dem_so_danh_muc_can_chuan_hoa(df, tu_dien_ten_tram, tu_dien_don_vi):
+        """Đếm số dòng có danh mục cần chuẩn hoá."""
+        if df.empty:
+            return 0
+        dem = 0
+        if "location_name" in df.columns:
+            cot_tram = df["location_name"].astype(str).str.split().str.join(" ")
+            dem += int(cot_tram.isin(tu_dien_ten_tram).sum())
+        if "parameter_units" in df.columns:
+            cot_dv = df["parameter_units"].astype(str).str.split().str.join(" ")
+            dem += int(cot_dv.isin(tu_dien_don_vi).sum())
+        return dem
 
+    @staticmethod
+    def chuan_hoa_danh_muc(df, tu_dien_ten_tram, tu_dien_don_vi):
+        """Chuẩn hoá danh mục tên trạm và đơn vị đo."""
+        df = df.copy()
+        df = BoLamSachDuLieu.chuan_hoa_ten_tram(df, tu_dien_ten_tram)
+        df = BoLamSachDuLieu.chuan_hoa_don_vi_do(df, tu_dien_don_vi)
+        return df
+        
     def tao_cot_dan_xuat(self, df):
         """ Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua"""
         pass
