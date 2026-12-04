@@ -245,22 +245,9 @@ class BoLamSachDuLieu:
         return df
     
     @staticmethod
-    def tao_cot_dan_xuat(
-        df,
-        nguong_who=15.0,
-        nguong_co_mua=0.1,
-        nguong_mua_vua_to=2.5,
-        thang_mua_kho=(12, 1, 2, 3, 4),
-    ):
-        """Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua."""
+    def tao_cac_cot_thoi_gian(df, thang_mua_kho=(12, 1, 2, 3, 4)):
+        """Tạo các cột thời gian nam, thang, gio và mua từ thoi_diem_gio."""
         df = df.copy()
-        cot_bat_buoc = ("thoi_diem_gio", "precipitation")
-        for cot in cot_bat_buoc:
-            if cot not in df.columns:
-                raise ThieuCotError(f"Dataframe không có cột {cot}")
-        if "pm25" not in df.columns and "value" not in df.columns:
-            raise ThieuCotError("Dataframe không có cột pm25 hoặc value")
-
         thoi_gian = pd.to_datetime(df["thoi_diem_gio"], errors="coerce")
         df["nam"] = thoi_gian.dt.year
         df["thang"] = thoi_gian.dt.month
@@ -268,9 +255,12 @@ class BoLamSachDuLieu:
         df["mua"] = df["thang"].apply(
             lambda t: BoLamSachDuLieu.xac_dinh_mua(t, thang_mua_kho)
         )
+        return df
 
-        cot_pm25 = "pm25" if "pm25" in df.columns else "value"
-        df["vuot_who"] = df[cot_pm25] > nguong_who
+    @staticmethod
+    def tao_cot_muc_mua(df, nguong_co_mua=0.1, nguong_mua_vua_to=2.5):
+        """Tạo cột co_mua và muc_mua từ cột precipitation."""
+        df = df.copy()
         df["co_mua"] = df["precipitation"] >= nguong_co_mua
         df["muc_mua"] = pd.cut(
             df["precipitation"],
@@ -279,20 +269,82 @@ class BoLamSachDuLieu:
             right=False,
         ).astype(str)
         return df
+
+    @staticmethod
+    def tao_cot_dan_xuat(
+        df,
+        nguong_who=15.0,
+        nguong_co_mua=0.1,
+        nguong_mua_vua_to=2.5,
+        thang_mua_kho=(12, 1, 2, 3, 4),
+    ):
+        """Tạo các cột dẫn xuất nam, thang, gio, mua, vuot_who, co_mua, muc_mua."""
+        for cot in ("thoi_diem_gio", "precipitation"):
+            if cot not in df.columns:
+                raise ThieuCotError(f"Dataframe không có cột {cot}")
+        if "pm25" not in df.columns and "value" not in df.columns:
+            raise ThieuCotError("Dataframe không có cột pm25 hoặc value")
+
+        df = BoLamSachDuLieu.tao_cac_cot_thoi_gian(df, thang_mua_kho)
+        df = BoLamSachDuLieu.tao_cot_muc_mua(df, nguong_co_mua, nguong_mua_vua_to)
+        cot_pm25 = "pm25" if "pm25" in df.columns else "value"
+        df["vuot_who"] = df[cot_pm25] > nguong_who
+        return df
         
+    @staticmethod
+    def _lay_dict_cau_hinh(cau_hinh):
+        """Trích xuất từ điển cấu hình từ đối tượng CauHinh hoặc dict."""
+        return cau_hinh.du_lieu if hasattr(cau_hinh, "du_lieu") else (cau_hinh or {})
+
+    @staticmethod
+    def lay_tu_dien_kieu(cau_hinh):
+        """Trả về từ điển kiểu dữ liệu chuẩn cho dem_kieu_sai và xu_ly_kieu_sai."""
+        return {
+            "thoi_diem_gio": datetime,
+            "location_id": int,
+            "sensor_id": int,
+            "value": float,
+            "temperature_2m": float,
+            "relative_humidity_2m": float,
+            "precipitation": float,
+            "wind_speed_10m": float,
+        }
+
+    @staticmethod
+    def lay_tu_dien_nguong(cau_hinh):
+        """Trả về từ điển ngưỡng hợp lệ chuẩn cho dem_nguong_sai và xu_ly_nguong_sai."""
+        cfg = BoLamSachDuLieu._lay_dict_cau_hinh(cau_hinh)
+        gioi_han = cfg.get("lam_sach", {}).get("gioi_han_gia_tri", {})
+        return {
+            "value": (gioi_han.get("pm25_min", 0.0), gioi_han.get("pm25_max", 500.0)),
+            "relative_humidity_2m": (gioi_han.get("do_am_min", 0.0), gioi_han.get("do_am_max", 100.0)),
+            "temperature_2m": (gioi_han.get("nhiet_do_min", 5.0), gioi_han.get("nhiet_do_max", 50.0)),
+            "precipitation": (gioi_han.get("luong_mua_min", 0.0), None),
+            "wind_speed_10m": (gioi_han.get("toc_do_gio_min", 0.0), None),
+            "parameter_name": ("pm25",),
+        }
+
+    @staticmethod
+    def lay_tu_dien_danh_muc(cau_hinh):
+        """Trả về cặp từ điển (ten_tram, don_vi) cho chuẩn hoá danh mục."""
+        cfg_ls = BoLamSachDuLieu._lay_dict_cau_hinh(cau_hinh).get("lam_sach", {})
+        return (
+            cfg_ls.get("chuan_hoa_ten_tram", {}),
+            cfg_ls.get("chuan_hoa_don_vi", {}),
+        )
+
     def thuc_hien(self, df):
         """Thực hiện làm sạch dữ liệu: xử lý thiếu, gộp trùng giờ, lọc kiểu/ngưỡng sai, chuẩn hoá danh mục, tạo cột dẫn xuất."""
         # 1. Kiểm tra bảng rỗng và lấy cấu hình
         if df.empty:
             raise DuLieuRongError("Dataframe rỗng")
-        cfg = self._cau_hinh.du_lieu if hasattr(self._cau_hinh, "du_lieu") else self._cau_hinh
+        cfg = self._lay_dict_cau_hinh(self._cau_hinh)
         cfg_ls = cfg.get("lam_sach", {})
         cfg_tg = cfg.get("thoi_gian", {})
         cfg_pt = cfg.get("phan_tich", {})
 
         # 2. Kiểm tra thiếu cột bắt buộc và cột toàn giá trị thiếu
-        cot_bat_buoc = cfg_ls.get("cot_bat_buoc_sau_hop_nhat", [])
-        self.kiem_tra_cot_bat_buoc(df, cot_bat_buoc)
+        self.kiem_tra_cot_bat_buoc(df, cfg_ls.get("cot_bat_buoc_sau_hop_nhat", []))
 
         # 3. Loại bỏ các cột thừa theo cấu hình
         df_sach = self.loai_bo_cot_thua(df, cfg_ls.get("cot_bo_hoan_toan", []))
@@ -304,40 +356,20 @@ class BoLamSachDuLieu:
         # 5. Đếm và xử lý bản ghi trùng giờ
         so_trung = int(self.dem_so_ban_ghi_trung(df_sach))
         ds_khoa = [k for k in ("location_id", "sensor_id", "parameter_name", "thoi_diem_gio") if k in df_sach.columns]
-        if not ds_khoa:
-            ds_khoa = ["thoi_diem_gio"]
-        df_sach = self.gop_ban_ghi_trung(df_sach, ds_khoa)
+        df_sach = self.gop_ban_ghi_trung(df_sach, ds_khoa or ["thoi_diem_gio"])
 
         # 6. Đếm và xử lý kiểu dữ liệu sai
-        tu_dien_kieu = {
-            "thoi_diem_gio": datetime,
-            "location_id": int,
-            "sensor_id": int,
-            "value": float,
-            "temperature_2m": float,
-            "relative_humidity_2m": float,
-            "precipitation": float,
-            "wind_speed_10m": float,
-        }
+        tu_dien_kieu = self.lay_tu_dien_kieu(self._cau_hinh)
         so_kieu_sai = int(self.dem_kieu_sai(df_sach, tu_dien_kieu))
         df_sach = self.xu_ly_kieu_sai(df_sach, tu_dien_kieu)
 
         # 7. Đếm và loại bỏ các dòng có giá trị nằm ngoài ngưỡng hợp lệ
-        gioi_han = cfg_ls.get("gioi_han_gia_tri", {})
-        tu_dien_nguong = {
-            "value": (gioi_han.get("pm25_min", 0.0), gioi_han.get("pm25_max", 500.0)),
-            "relative_humidity_2m": (gioi_han.get("do_am_min", 0.0), gioi_han.get("do_am_max", 100.0)),
-            "temperature_2m": (gioi_han.get("nhiet_do_min", 5.0), gioi_han.get("nhiet_do_max", 50.0)),
-            "precipitation": (gioi_han.get("luong_mua_min", 0.0), None),
-            "wind_speed_10m": (gioi_han.get("toc_do_gio_min", 0.0), None),
-            "parameter_name": ("pm25",),
-        }
+        tu_dien_nguong = self.lay_tu_dien_nguong(self._cau_hinh)
         so_nguong_sai = int(self.dem_nguong_sai(df_sach, tu_dien_nguong))
         df_sach = self.xu_ly_nguong_sai(df_sach, tu_dien_nguong)
 
         # 8. Đếm và chuẩn hoá danh mục (tên trạm, đơn vị đo)
-        tu_dien_tram = cfg_ls.get("chuan_hoa_ten_tram", {})
-        tu_dien_don_vi = cfg_ls.get("chuan_hoa_don_vi", {})
+        tu_dien_tram, tu_dien_don_vi = self.lay_tu_dien_danh_muc(self._cau_hinh)
         so_danh_muc = int(self.dem_so_danh_muc_can_chuan_hoa(df_sach, tu_dien_tram, tu_dien_don_vi))
         df_sach = self.chuan_hoa_danh_muc(df_sach, tu_dien_tram, tu_dien_don_vi)
 
