@@ -1,0 +1,11 @@
+﻿thoi_diem_gio,location_id,location_name,sensor_id,parameter_name,parameter_units,value,temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,locality
+2024-05-01 08:00:00+07:00,101,VNUHCMUS Linh Trung,1,pm25,µg/m³,12.0,31.5,72.0,0.0,8.0,
+2024-05-01 09:00:00+07:00,101,VNUHCMUS Linh Trung,1,pm25,µg/m³,28.5,32.0,78.0,1.2,10.5,
+2024-12-15 14:00:00+07:00,102,LSQ My TP.HCM,2,pm25,µg/m³,45.0,29.0,65.0,3.5,12.0,
+2024-05-01 08:00:00+07:00,101,VNUHCMUS Linh Trung,1,pm25,µg/m³,14.0,31.5,72.0,0.0,8.0,
+2024-05-02 10:00:00+07:00,101,VNUHCMUS Linh Trung,1,pm25,µg/m³,,33.0,70.0,0.0,9.0,
+2024-05-03 11:00:00+07:00,101,VNUHCMUS Linh Trung,1,pm25,µg/m³,-5.0,30.0,75.0,0.0,7.0,
+2024-05-04 12:00:00+07:00,102,LSQ My TP.HCM,2,pm25,µg/m³,650.0,31.0,74.0,0.0,6.5,
+2024-05-05 13:00:00+07:00,102,LSQ My TP.HCM,2,pm1,µg/m³,18.0,31.0,74.0,0.0,6.5,
+2024-05-06 15:00:00+07:00,103,  VNUHCMUS   CAMPUS 1. ,3,pm25,ug/m3,22.0,34.0,68.0,0.2,11.0,
+2024-05-07 16:00:00+07:00,104,US Diplomatic Post: Ho Chi Minh City,4,pm25,ug/m3,19.5,33.5,69.0,0.0,9.5,
