@@ -1,30 +1,41 @@
-"""Mo-dun phan tich so lieu PM2.5 va thoi tiet tai TP.HCM."""
-
 import logging
 
+import numpy as np
 import pandas as pd
 
 try:
-    from .lop_co_so import DuLieuRongError, ThieuCotError
+    from .lop_co_so import DuLieuRongError, LoiDuAnError, ThieuCotError
 except ImportError:
     class LoiDuAnError(Exception):
-        """Ngoai le goc cua du an."""
+        pass
 
     class DuLieuRongError(LoiDuAnError):
-        """Phat ra khi bang du lieu rong."""
+        pass
 
     class ThieuCotError(LoiDuAnError):
-        """Phat ra khi bang thieu cot bat buoc."""
+        pass
 
 
 nhat_ky = logging.getLogger(__name__)
 
 
+def _lay_cau_hinh_mac_dinh(cau_hinh: object = None) -> object:
+    """Lay doi tuong CauHinh mac dinh neu khong duoc truyen vao."""
+    if cau_hinh is not None:
+        return cau_hinh
+    try:
+        from .cau_hinh import CauHinh
+
+        return CauHinh.tu_tep()
+    except (ImportError, OSError, LoiDuAnError):
+        return {}
+
+
 class BoPhanTichPM25:
-    """Bo phan tich thong ke PM2.5 theo mua va yeu to thoi tiet.
+    """Lop phan tich thong ke PM2.5 theo mua va yeu to thoi tiet.
 
     Tham so:
-        cau_hinh: doi tuong CauHinh chua tham so nguong WHO va seed.
+        cau_hinh: doi tuong CauHinh chua nguong WHO, seed va ten cot.
     """
 
     NGUONG_WHO_MAC_DINH = 15.0
@@ -32,48 +43,51 @@ class BoPhanTichPM25:
     COT_PM25_MAC_DINH = "pm25"
 
     def __init__(self, cau_hinh: object = None) -> None:
-        self._cau_hinh = cau_hinh
+        """Khoi tao bo phan tich va doc nguong WHO, seed tu cau hinh."""
+        self._cau_hinh = _lay_cau_hinh_mac_dinh(cau_hinh)
         self._ket_qua: dict[str, object] = {}
+        self.nguong_who = self.NGUONG_WHO_MAC_DINH
+        self.seed = self.SEED_MAC_DINH
+        self.cot_pm25 = self.COT_PM25_MAC_DINH
 
-    @property
-    def nguong_who(self) -> float:
-        """Tra ve nguong PM2.5 cua WHO doc tu cau hinh."""
-        if self._cau_hinh is None:
-            return self.NGUONG_WHO_MAC_DINH
-        return float(self._cau_hinh.nguong_who)
-
-    @property
-    def seed(self) -> int:
-        """Tra ve hat giong ngau nhien co dinh doc tu cau hinh."""
-        if self._cau_hinh is None:
-            return self.SEED_MAC_DINH
-        return int(self._cau_hinh.seed)
-
-    @property
-    def cot_pm25(self) -> str:
-        """Tra ve ten cot PM2.5 doc tu cau hinh."""
-        if self._cau_hinh is None:
-            return self.COT_PM25_MAC_DINH
-        return str(self._cau_hinh.cot_pm25)
+        if isinstance(self._cau_hinh, dict):
+            self.nguong_who = float(
+                self._cau_hinh.get("nguong_who", self.NGUONG_WHO_MAC_DINH)
+            )
+            self.seed = int(self._cau_hinh.get("seed", self.SEED_MAC_DINH))
+            self.cot_pm25 = str(
+                self._cau_hinh.get("cot_pm25", self.COT_PM25_MAC_DINH)
+            )
+        elif self._cau_hinh is not None:
+            try:
+                self.nguong_who = float(self._cau_hinh.nguong_who)
+                self.seed = int(self._cau_hinh.seed)
+                self.cot_pm25 = str(self._cau_hinh.cot_pm25)
+            except AttributeError:
+                pass
 
     @property
     def ket_qua(self) -> dict[str, object]:
-        """Tra ve ban sao tu dien cac chi so da tinh."""
+        """Lay ban sao tu dien cac chi so da tinh.
+
+        Tra ve:
+            Tu dien chua cac ket qua phan tich.
+        """
         return dict(self._ket_qua)
 
     @staticmethod
     def kiem_tra_bang(
         df: pd.DataFrame, cot_can_co: list[str] | None = None
     ) -> None:
-        """Kiem tra bang khong rong va co du cac cot bat buoc.
+        """Kiem tra bang du lieu khong rong va co du cac cot bat buoc.
 
         Tham so:
-            df: bang du lieu can kiem tra.
+            df: bang DataFrame can kiem tra xem co rong hay thieu cot khong.
             cot_can_co: danh sach ten cot bat buoc phai co trong df.
 
         Ngoai le:
             DuLieuRongError: khi df khong co dong nao.
-            ThieuCotError: khi thieu it nhat mot cot trong cot_can_co.
+            ThieuCotError: khi df thieu it nhat mot cot trong cot_can_co.
         """
         if df.empty:
             raise DuLieuRongError("Bang du lieu dau vao bi rong.")
@@ -83,32 +97,23 @@ class BoPhanTichPM25:
                 raise ThieuCotError(f"Thieu cot bat buoc: {thieu}")
 
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-        """Nhom du lieu theo danh sach cot va tinh thong ke mo ta.
+        """Gom nhom du lieu va tinh 6 chi so thong ke mo ta cho PM2.5.
 
         Tham so:
-            df: bang du lieu da lam sach.
-            theo: danh sach ten cot dung de nhom.
+            df: bang du lieu sach chua cot PM2.5 va cac cot dung de nhom.
+            theo: danh sach ten cot dung de chia nhom.
 
         Tra ve:
-            Bang phang moi, moi dong la mot nhom kem cac cot thong ke.
+            Bang moi gom cac cot nhom va 6 cot thong ke PM2.5.
 
         Ngoai le:
             DuLieuRongError: khi df rong.
-            ThieuCotError: khi theo rong hoac co cot khong nam trong df.
+            ThieuCotError: khi theo rong hoac thieu cot trong df.
         """
         if not theo:
             raise ThieuCotError("Danh sach cot nhom 'theo' khong duoc rong.")
-        self.kiem_tra_bang(df, theo)
-
-        if self.cot_pm25 in df.columns and self.cot_pm25 not in theo:
-            cot_so = self.cot_pm25
-        else:
-            cot_ung_vien = [
-                c for c in df.select_dtypes("number").columns if c not in theo
-            ]
-            if not cot_ung_vien:
-                raise ThieuCotError("Khong tim thay cot so de tong hop.")
-            cot_so = cot_ung_vien[0]
+        self.kiem_tra_bang(df, list(theo) + [self.cot_pm25])
+        cot_so = self.cot_pm25
 
         bang = df.groupby(theo, as_index=False, dropna=False).agg(
             so_dong=(cot_so, "size"),
@@ -123,19 +128,73 @@ class BoPhanTichPM25:
         )
         return bang
 
+    @staticmethod
+    def _thong_ke_mang(
+        mang: np.ndarray, nguong_who: float
+    ) -> dict[str, float]:
+        """Tinh trung vi, trung binh, do lech chuan, P90 va % vuot WHO."""
+        if mang.size == 0:
+            return {
+                "trung_vi": 0.0,
+                "trung_binh": 0.0,
+                "do_lech_chuan": 0.0,
+                "p90": 0.0,
+                "ty_le_vuot_who_pct": 0.0,
+            }
+        so_vuot = (mang > nguong_who).sum()
+        return {
+            "trung_vi": float(np.median(mang)),
+            "trung_binh": float(np.mean(mang)),
+            "do_lech_chuan": float(np.std(mang)),
+            "p90": float(np.percentile(mang, 90)),
+            "ty_le_vuot_who_pct": float(so_vuot / mang.size * 100.0),
+        }
+
+    def _phan_tich_theo_mua(self, df: pd.DataFrame) -> dict[str, object]:
+        """Nhan df sach (co PM2.5 va 'mua') de so sanh mua kho voi mua mua."""
+        self.kiem_tra_bang(df, [self.cot_pm25, "mua"])
+        pm25 = np.array(df[self.cot_pm25].values, dtype=float)
+        mua = np.array(df["mua"].values)
+
+        tk_chung = self._thong_ke_mang(pm25, self.nguong_who)
+        tk_kho = self._thong_ke_mang(pm25[mua == "mua_kho"], self.nguong_who)
+        tk_mua = self._thong_ke_mang(pm25[mua == "mua_mua"], self.nguong_who)
+
+        if tk_mua["trung_vi"] > 0:
+            ty_so = tk_kho["trung_vi"] / tk_mua["trung_vi"]
+        else:
+            ty_so = 0.0
+
+        ket_qua_mua: dict[str, object] = {
+            "chung": tk_chung,
+            "mua_kho": tk_kho,
+            "mua_mua": tk_mua,
+            "ty_so_trung_vi_kho_tren_mua": float(ty_so),
+            "chenh_lech_trung_binh_kho_tru_mua": float(
+                tk_kho["trung_binh"] - tk_mua["trung_binh"]
+            ),
+        }
+        self._ket_qua.update(ket_qua_mua)
+        return ket_qua_mua
+
     def __getitem__(self, khoa: str) -> object:
+        """Lay nhanh mot chi so ket qua theo ten khoa."""
         return self._ket_qua[khoa]
 
     def __repr__(self) -> str:
+        """Bieu dien ngan gon doi tuong BoPhanTichPM25 duoi dang chuoi."""
         return f"BoPhanTichPM25(nguong_who={self.nguong_who})"
 
 
-def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+def tong_hop(
+    df: pd.DataFrame, theo: list[str], cau_hinh: object = None
+) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
 
     Tham so:
-        df: bang du lieu da lam sach.
+        df: bang du lieu da lam sach dung de gom nhom va tinh thong ke.
         theo: danh sach ten cot dung de nhom.
+        cau_hinh: doi tuong CauHinh tuy chon.
 
     Tra ve:
         Bang moi, moi dong la mot nhom, kem cac cot thong ke mo ta.
@@ -144,5 +203,5 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         DuLieuRongError: khi bang du lieu dau vao rong.
         ThieuCotError: khi mot ten cot trong `theo` khong co trong df.
     """
-    bo_phan_tich = BoPhanTichPM25()
+    bo_phan_tich = BoPhanTichPM25(_lay_cau_hinh_mac_dinh(cau_hinh))
     return bo_phan_tich.tong_hop(df, theo)
