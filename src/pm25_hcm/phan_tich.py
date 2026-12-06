@@ -177,6 +177,139 @@ class BoPhanTichPM25:
         self._ket_qua.update(ket_qua_mua)
         return ket_qua_mua
 
+    @staticmethod
+    def _tinh_tuong_quan(x: np.ndarray, y: np.ndarray) -> float:
+        """Tinh he so tuong quan giua 2 mang so bang np.corrcoef."""
+        hop_le = (~np.isnan(x)) & (~np.isnan(y))
+        x_sach = x[hop_le]
+        y_sach = y[hop_le]
+        if x_sach.size < 2 or np.std(x_sach) == 0 or np.std(y_sach) == 0:
+            return 0.0
+        return round(float(np.corrcoef(x_sach, y_sach)[0, 1]), 4)
+
+    def _phan_tich_mua_va_thoi_tiet(
+        self, df: pd.DataFrame
+    ) -> dict[str, object]:
+        """Nhan df sach de tinh % giam khi mua, do tre 1-3h va tuong quan."""
+        cot_thoi_tiet = [
+            "temperature_2m",
+            "relative_humidity_2m",
+            "precipitation",
+            "wind_speed_10m",
+        ]
+        self.kiem_tra_bang(
+            df, [self.cot_pm25, "mua", "co_mua", "muc_mua"] + cot_thoi_tiet
+        )
+
+        cot_sap_xep = [
+            c for c in ["location_id", "thoi_diem_gio"] if c in df.columns
+        ]
+        bang = df.sort_values(cot_sap_xep).copy() if cot_sap_xep else df.copy()
+        bang["_co_mua_bool"] = bang["co_mua"].astype(bool)
+
+        pm25 = np.array(bang[self.cot_pm25].values, dtype=float)
+        co_mua = np.array(bang["_co_mua_bool"].values, dtype=bool)
+
+        tb_khong_mua = (
+            float(np.mean(pm25[~co_mua])) if (~co_mua).sum() > 0 else 0.0
+        )
+        tb_co_mua = float(np.mean(pm25[co_mua])) if co_mua.sum() > 0 else 0.0
+        if tb_khong_mua > 0 and co_mua.sum() > 0:
+            pct_giam = (tb_khong_mua - tb_co_mua) / tb_khong_mua * 100.0
+        else:
+            pct_giam = 0.0
+
+        bang_cheo = (
+            bang.pivot_table(
+                index="muc_mua",
+                columns="mua",
+                values=self.cot_pm25,
+                aggfunc="mean",
+                observed=False,
+            )
+            .fillna(0.0)
+            .round(2)
+            .to_dict()
+        )
+
+        if "location_id" in bang.columns:
+            tb_truot = (
+                bang.groupby("location_id")[self.cot_pm25]
+                .rolling(24, min_periods=1)
+                .mean()
+            )
+            nhom_mua = bang.groupby("location_id")["_co_mua_bool"]
+        else:
+            tb_truot = bang[self.cot_pm25].rolling(24, min_periods=1).mean()
+            nhom_mua = bang["_co_mua_bool"]
+
+        tre_sau_mua: dict[str, float] = {}
+        for gio_tre in (1, 2, 3):
+            mat_na_tre = nhom_mua.shift(gio_tre, fill_value=False)
+            dong_tre = bang.loc[mat_na_tre, self.cot_pm25]
+            gia_tri = float(dong_tre.mean()) if len(dong_tre) > 0 else 0.0
+            tre_sau_mua[f"tre_{gio_tre}h"] = round(gia_tri, 2)
+
+        tuong_quan = {
+            cot: self._tinh_tuong_quan(
+                pm25, np.array(bang[cot].values, dtype=float)
+            )
+            for cot in cot_thoi_tiet
+        }
+
+        ket_qua_mua_tt: dict[str, object] = {
+            "pm25_tb_khong_mua": round(tb_khong_mua, 2),
+            "pm25_tb_co_mua": round(tb_co_mua, 2),
+            "phan_tram_giam_khi_mua": round(float(pct_giam), 2),
+            "pm25_truot_24h_cao_nhat": round(float(tb_truot.max()), 2),
+            "pm25_tb_sau_mua_theo_gio": tre_sau_mua,
+            "bang_cheo_muc_mua_theo_mua": bang_cheo,
+            "tuong_quan_thoi_tiet": tuong_quan,
+        }
+        self._ket_qua.update(ket_qua_mua_tt)
+        return ket_qua_mua_tt
+
+    def tra_loi_cau_hoi(self, df: pd.DataFrame) -> dict[str, object]:
+        """Tong hop cac chi so tra loi du 3 ve cau hoi phan tich PM2.5.
+
+        Tham so:
+            df: bang du lieu sach ket hop quan trac PM2.5 va khi tuong.
+
+        Tra ve:
+            Tu dien chua cac con so chinh theo mua, mua va thoi tiet.
+
+        Ngoai le:
+            DuLieuRongError: khi df rong.
+            ThieuCotError: khi df thieu cac cot phan tich bat buoc.
+        """
+        np.random.seed(self.seed)
+        kq_mua = self._phan_tich_theo_mua(df)
+        kq_thoi_tiet = self._phan_tich_mua_va_thoi_tiet(df)
+
+        tk_chung = kq_mua["chung"]
+        tk_kho = kq_mua["mua_kho"]
+        tk_mua = kq_mua["mua_mua"]
+
+        dap_an: dict[str, object] = {
+            "trung_vi_chung": round(tk_chung["trung_vi"], 2),
+            "ty_le_vuot_who_pct": round(tk_chung["ty_le_vuot_who_pct"], 2),
+            "trung_vi_mua_kho": round(tk_kho["trung_vi"], 2),
+            "trung_vi_mua_mua": round(tk_mua["trung_vi"], 2),
+            "ty_le_vuot_who_mua_kho_pct": round(
+                tk_kho["ty_le_vuot_who_pct"], 2
+            ),
+            "ty_le_vuot_who_mua_mua_pct": round(
+                tk_mua["ty_le_vuot_who_pct"], 2
+            ),
+            "ty_so_trung_vi_kho_tren_mua": round(
+                float(kq_mua["ty_so_trung_vi_kho_tren_mua"]), 2
+            ),
+        }
+        dap_an.update(kq_thoi_tiet)
+        self._ket_qua.update(dap_an)
+        nhat_ky.info("Hoan tat tra_loi_cau_hoi tren %d dong.", len(df))
+        return dap_an
+
     def __getitem__(self, khoa: str) -> object:
         """Lay nhanh mot chi so ket qua theo ten khoa."""
         return self._ket_qua[khoa]
@@ -205,3 +338,23 @@ def tong_hop(
     """
     bo_phan_tich = BoPhanTichPM25(_lay_cau_hinh_mac_dinh(cau_hinh))
     return bo_phan_tich.tong_hop(df, theo)
+
+
+def tra_loi_cau_hoi(
+    df: pd.DataFrame, cau_hinh: object = None
+) -> dict[str, object]:
+    """Tinh cac chi so chinh tra loi cau hoi nghien cuu tren bang df.
+
+    Tham so:
+        df: bang du lieu da lam sach dung de tinh toan cac chi so ket luan.
+        cau_hinh: doi tuong CauHinh tuy chon.
+
+    Tra ve:
+        Tu dien gom tu 3 khoa tro len tra loi cau hoi phan tich.
+
+    Ngoai le:
+        DuLieuRongError: khi bang du lieu dau vao rong.
+        ThieuCotError: khi bang thieu cot bat buoc.
+    """
+    bo_phan_tich = BoPhanTichPM25(_lay_cau_hinh_mac_dinh(cau_hinh))
+    return bo_phan_tich.tra_loi_cau_hoi(df)
