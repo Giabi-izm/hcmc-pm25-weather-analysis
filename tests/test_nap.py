@@ -11,6 +11,7 @@ from pm25_hcm.lop_co_so import BoNapDuLieu, LoiNapDuLieuError
 
 def test_tep_bao_loi_khong_hop_le(tmp_path: Path) -> None:
     """Kiem tra BoNapDuLieu.kiem_tra_tep """
+    # Kiem tra tren cac loi sai
     # file khong ton tai
     with pytest.raises(LoiNapDuLieuError):
         BoNapDuLieu.kiem_tra_tep(tmp_path / "khong_ton_tai")  
@@ -30,6 +31,7 @@ def test_tep_bao_loi_khong_hop_le(tmp_path: Path) -> None:
 
 def test_kiem_tra_tep_tra_ve_path_hop_le(tmp_path: Path) -> None:
     """Kiem tra BoNapDuLieu.kiem_tra_tep tra ve dung Path khi tep hop le """
+    # Kiem tra khi hop le thi ra ket qua dung chua
     tep_hop_le = tmp_path / "openaq.csv"
     tep_hop_le.write_text("a,b\n c,d\n", encoding="utf-8")
 

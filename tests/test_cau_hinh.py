@@ -14,6 +14,7 @@ from pm25_hcm.lop_co_so import LoiCauHinhError
 
 def _tao_tep_cau_hinh_mau(tmp_path: Path, ghi_de: dict | None = None) -> Path:
     """Tao tep cau_hinh.yaml tam trong tmp_path de test"""
+    # Ham phu tro chi de tao cau hinh mau giup test nhanh khong sua doi du_lieu goc
     du_lieu = {
         "du_an": {
             "ten": "test-pm25",
@@ -48,6 +49,7 @@ def test_cau_hinh_doc_va_so_sanh_hop_le(tmp_path: Path) -> None:
         so sanh __eq__, __repr__,
         va lay duong dan
     """
+    # Ca thuong khi ham hop le thi ket qua dung chuan
     tep = _tao_tep_cau_hinh_mau(tmp_path)
     ch1 = CauHinh.tu_tep(tep)
     ch2 = CauHinh.tu_tep(tep)
@@ -62,9 +64,15 @@ def test_cau_hinh_doc_va_so_sanh_hop_le(tmp_path: Path) -> None:
     assert ch1.kieu_du_lieu_cot['location_id'] is int
 
     assert "CauHinh(" in repr(ch1)
+    assert ch1.duong_dan_tep == tep
+    assert ch1.nguong_who == 15.0
+    assert ch1.cot_pm25 == "pm25"
+    assert ch1.du_lieu["du_an"]["seed"] == 20262
+
 
 def test_cau_hinh_khi_khong_hop_le(tmp_path: Path) -> None:
     """Kiem tra CauHinh hien loi LoiCauHinhError voi cac ca bien"""
+    # khi gap cac loi thuong gap thi phat hien dung
     # Loi khong ton tai
     with pytest.raises(LoiCauHinhError):
         CauHinh.tu_tep(tmp_path/"khongtontai.yaml")
@@ -93,6 +101,7 @@ def test_cau_hinh_khi_khong_hop_le(tmp_path: Path) -> None:
 
 def test_cau_hinh_bat_bien_va_so_sanh_khac_nhau(tmp_path: Path) -> None:
     """Kiem tra deepcopy khong bi sua nguoc va __eq__ voi doi tuong khac."""
+    # Kiem tra de khong lam hong du lieu do thieu deepcopy 
     tep1 = _tao_tep_cau_hinh_mau(tmp_path)
     ch1 = CauHinh.tu_tep(tep1)
 
@@ -120,6 +129,7 @@ def test_cau_hinh_bat_bien_va_so_sanh_khac_nhau(tmp_path: Path) -> None:
 
 def test_cau_hinh_chan_seed_sai_thieu_muc_va_yaml_loi(tmp_path: Path) -> None:
     """Kiem tra seed la bool, thieu muc bat buoc va cu phap YAML hong."""
+    # Loi bien, ngam do 
     tep_seed_bool = _tao_tep_cau_hinh_mau(
         tmp_path,
         ghi_de={"du_an": {"mui_gio_dia_phuong": "Asia/Ho_Chi_Minh", "seed": True}},
@@ -140,6 +150,7 @@ def test_cau_hinh_chan_seed_sai_thieu_muc_va_yaml_loi(tmp_path: Path) -> None:
 
 def test_cau_hinh_yaml_du_an()-> None:
     """Kiem tra tep cau_hinh.yaml that co hop le"""
+    # Smoke test chay thu tren tep deepcopy tu cau_hinh.yaml, va bao khi sua nham
     tep_goc = Path(__file__).resolve().parent.parent / "cau_hinh.yaml"
     ch = CauHinh.tu_tep(tep_goc)
 
