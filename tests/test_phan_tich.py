@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from pm25_hcm.phan_tich import (
     DuLieuRongError,
     ThieuCotError,
     tong_hop,
+    tra_loi_cau_hoi,
 )
 
 
@@ -141,3 +143,43 @@ def test_bo_phan_tich_oop_va_phuong_thuc_dac_biet() -> None:
     ban_sao = bp.ket_qua
     ban_sao.clear()
     assert bp["trung_vi_mua_kho"] == 30.0
+
+
+def test_tra_loi_cau_hoi_so_lieu_tinh_tay() -> None:
+    """Kiem tra cac chi so mua, mua, do tre 1h va xuat JSON tren bang mau."""
+    df = _tao_bang_mau()
+    ban_goc = df.copy()
+
+    kq = tra_loi_cau_hoi(df)
+
+    assert df.equals(ban_goc)
+    assert len(kq) >= 3
+    assert kq["trung_vi_mua_kho"] == 30.0
+    assert kq["trung_vi_mua_mua"] == 11.0
+    assert kq["ty_so_trung_vi_kho_tren_mua"] == 2.73
+    assert kq["pm25_tb_co_mua"] == 9.0
+    assert kq["pm25_tb_khong_mua"] == 25.33
+    assert kq["pm25_tb_sau_mua_theo_gio"]["tre_1h"] == 12.0
+    assert "precipitation" in kq["tuong_quan_thoi_tiet"]
+    assert json.dumps(kq) != ""
+
+
+def test_tra_loi_cau_hoi_tai_lap_seed() -> None:
+    """Kiem tra goi 2 lan cho ket qua giong het nhau nho co dinh seed."""
+    df = _tao_bang_mau()
+    lan_1 = tra_loi_cau_hoi(df)
+    lan_2 = tra_loi_cau_hoi(df)
+    assert lan_1 == lan_2
+
+
+def test_tra_loi_cau_hoi_bang_rong() -> None:
+    """Kiem tra ca bien bang rong phat ngoai le DuLieuRongError."""
+    with pytest.raises(DuLieuRongError):
+        tra_loi_cau_hoi(pd.DataFrame())
+
+
+def test_tra_loi_cau_hoi_thieu_cot_thoi_tiet() -> None:
+    """Kiem tra thieu cot Nguon 2 (precipitation) phat ThieuCotError."""
+    df_thieu = _tao_bang_mau().drop(columns="precipitation")
+    with pytest.raises(ThieuCotError):
+        tra_loi_cau_hoi(df_thieu)
