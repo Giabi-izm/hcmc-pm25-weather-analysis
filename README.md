@@ -1,90 +1,93 @@
-# Phân tích tác động của mùa mưa và thời tiết đến PM2.5 tại TP.HCM (2024–2026)
+# Tac dong cua mua mua va thoi tiet den nong do bui min PM2.5 tai TP.HCM (2024–2026)
 
-Kho mã nguồn làm việc nhóm cho đề tài phân tích nồng độ bụi mịn PM2.5 và dữ liệu thời tiết tại TP.HCM.
+## Cau hoi phan tich
 
-Trước khi bắt đầu, vui lòng đọc qua:
-- [Phân công chi tiết](phan_cong/PHAN_CONG_CHI_TIET.md)
-- [Quy tắc làm việc chung](phan_cong/QUY_TAC_LAM_VIEC.md)
+Trong giai doan 2024–2026 tai TP.HCM, nong do bui min PM2.5 trung vi va ty le so gio vuot nguong an toan cua WHO ($15{,}0\,\mu\text{g/m}^3$) chenh lech nhau bao nhieu lan giua mua kho (thang 12–4) voi mua mua (thang 5–11), va luong mua theo gio lam giam muc PM2.5 trung binh bao nhieu phan tram?
 
----
+## Nguon du lieu
 
-## 1. Yêu cầu môi trường
+- **Nguon 1 — OpenAQ v3 (`data/raw/hcmc_openaq_raw.csv`):** Du lieu quan trac chat luong khong khi theo gio tu cac tram tai TP.HCM (gom `location_id`, `location_name`, `sensor_id`, `parameter_name`, `parameter_units`, `value`, `datetime_from_local`, ...).
+- **Nguon 2 — Open-Meteo Archive (`data/raw/weather_hcm.json`):** Du lieu khi tuong theo gio tai TP.HCM (gom `temperature_2m`, `relative_humidity_2m`, `precipitation`, `wind_speed_10m`), duoc quy doi tu mui gio UTC sang `Asia/Ho_Chi_Minh (+07:00)` va ghep theo khoa `thoi_diem_gio`.
 
-- **Git**
-- **Python 3.10+** (khuyến nghị Python 3.12)
+## Cach chay
 
----
+1. Dat cac tep du lieu tho (`hcmc_openaq_raw.csv` va `weather_hcm.json`) vao thu muc `data/raw/`.
+2. Tao moi truong ao, cai dat thu vien va chay toan bo quy trinh:
 
-## 2. Clone dự án và cài đặt
-
-### Bước 1: Clone kho mã về máy
-
-```bash
-git clone https://github.com/Giabi-izm/hcmc-pm25-weather-analysis.git
-cd hcmc-pm25-weather-analysis
-```
-
-### Bước 2: Tạo và kích hoạt môi trường ảo (`.venv`)
-
-**Windows (PowerShell):**
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-```
-*(Nếu dùng CMD: `.venv\Scripts\activate.bat`)*
-
-**Linux / macOS:**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### Bước 3: Cài đặt thư viện
-
-```bash
-pip install --upgrade pip
 pip install -r requirements.txt
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 
----
+Chay bo kiem thu don vi (offline):
 
-## 3. Quy trình cộng tác với Git
+```powershell
+pytest -q
+```
 
-> **Lưu ý:** Không code và push trực tiếp lên nhánh `main`.
+## Cau truc thu muc
 
-1. **Cập nhật nhánh `main` mới nhất và tạo nhánh riêng theo phần việc** (ví dụ `tv1-nap`, `tv2-lam-sach`, `tv3-phan-tich`):
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b tv2-lam-sach
-   ```
+```text
+hcmc-pm25-weather-analysis/
+├── cau_hinh.yaml          # Tham so cau hinh tap trung (duong dan, nguong loc, chuan hoa)
+├── chay.py                # Diem vao CLI dieu phoi 4 giai doan (nap -> lam-sach -> phan-tich -> bieu-do)
+├── requirements.txt       # Danh sach thu vien phu thuoc
+├── data/
+│   ├── raw/               # Du lieu tho OpenAQ & Open-Meteo
+│   ├── interim/           # Du lieu sau hop nhat (du_lieu_hop_nhat.csv)
+│   └── processed/         # Du lieu sach dung cho phan tich (du_lieu_sach.csv)
+├── ket_qua/
+│   ├── bang/              # Cac bang thong ke CSV
+│   ├── hinh/              # 4 bieu do PNG (>= 150 dpi)
+│   ├── tom_tat.json       # Ket qua tong hop tra loi cau hoi nghien cuu
+│   └── nhat_ky.log        # Nhat ky chay quy trinh
+├── notebooks/             # Notebook khao sat va kiem thu tung phuong thuc
+├── src/pm25_hcm/          # Ma nguon chinh (cau_hinh, lop_co_so, nap, lam_sach, phan_tich, bieu_do)
+└── tests/                 # Bo kiem thu pytest va du lieu mau nho (< 100 KB)
+```
 
-2. **Commit đều theo tiến độ** (tối thiểu 10 commit/người, thông điệp tiếng Việt không dấu, mô tả rõ việc đã làm):
-   ```bash
-   git status
-   git add <cac-tep-da-sua>
-   git commit -m "Them lop BoLamSachDuLieu va xu ly gia tri thieu"
-   ```
+## Danh sach lop
 
-3. **Kiểm tra trước khi đẩy code và tạo Pull Request (PR):**
-   ```bash
-   pytest -q
-   git push -u origin <ten-nhanh-cua-ban>
-   ```
-   Sau đó vào GitHub tạo **Pull Request** từ nhánh của bạn sang `main` để nhóm cùng kiểm tra và gộp (merge).
+| Ten lop | Tep chua | Trach nhiem |
+| :--- | :--- | :--- |
+| `CauHinh` | `src/pm25_hcm/cau_hinh.py` | Doc va xac thuc tham so cau hinh tu tep `cau_hinh.yaml`. |
+| `LoiDuAnError` (va cac lop con) | `src/pm25_hcm/lop_co_so.py` | Dinh nghia he thong ngoai le chuan hoa cho toan du an. |
+| `BoNapDuLieu` | `src/pm25_hcm/lop_co_so.py` | Lop truu tuong (`ABC`) dinh nghia khuon chung cho cac bo nap du lieu. |
+| `BoNapOpenAQ` | `src/pm25_hcm/nap.py` | Nap du lieu quan trac khong khi OpenAQ va chuan hoa moc gio dia phuong. |
+| `BoNapThoiTiet` | `src/pm25_hcm/nap.py` | Nap JSON Open-Meteo, quy doi mui gio sang `+07:00` va kiem tra duy nhat khoa. |
+| `BoHopNhatNguon` | `src/pm25_hcm/nap.py` | Hop nhat nguon OpenAQ va Open-Meteo theo `thoi_diem_gio` (`many_to_one`). |
+| `TapDuLieuSach` | `src/pm25_hcm/lam_sach.py` | Dong goi DataFrame sach, ho tro `__len__`, `__getitem__`, `__eq__`, `__repr__`. |
+| `BoLamSachDuLieu` | `src/pm25_hcm/lam_sach.py` | Lam sach 4 nhom khuyet tat, chuan hoa danh muc va tao cac cot dan xuat. |
+| `BoPhanTichPM25` | `src/pm25_hcm/phan_tich.py` | Tinh thong ke mo ta vector hoa bang NumPy/pandas va tra loi cau hoi nghien cuu. |
+| `BoVeBieuDo` | `src/pm25_hcm/bieu_do.py` | Truc quan hoa va xuat 4 bieu do PNG do phan giai cao (`>= 150 dpi`). |
 
-4. **Đồng bộ khi `main` có cập nhật mới từ thành viên khác:**
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout <ten-nhanh-cua-ban>
-   git merge main
-   ```
+## Quyet dinh lam sach du lieu
 
----
+| Khuyet tat gap phai | Cach xu ly | Ly do chon cach do |
+| :--- | :--- | :--- |
+| Cot trong 100% hoac thieu nhieu (`locality`, `meas_*`, `summary_*`) | Loai bo hoan toan cac cot theo danh sach `cot_bo_hoan_toan` | Khong mang thong tin phan tich, neu giu lai se lam `dropna()` xoa nham du lieu hop le. |
+| Gia tri thieu o cac cot do dac | Voi bang lon (`> 10.000` dong) thi loai bo dong thieu; bang nho thi dien `mean`/`mode` cho cot phu | Bao toan tinh trung thuc cua bien muc tieu `pm25` khi du lieu lon va tranh mat mau khi test nho. |
+| Ban ghi trung gio theo tram & cam bien | Gop trung theo bo khoa `(location_id, sensor_id, parameter_name, thoi_diem_gio)` | Giu dung moi tram va cam bien trong cung mot gio, khong gop nham cac tram khac nhau. |
+| Sai kieu du lieu & gia tri ngoai nguong vat ly (`pm25 < 0` hoac `> 500`, khac `pm25`) | Ep kieu chuan (`datetime`, `float`, `int`) va loc bo cac dong ngoai nguong | Loai bo nhieu cam bien thay vi ep ve bien de khong lam sai lech trung vi va phan bo. |
+| Ten tram va don vi viet khong dong nhat (`"ug/m3"`, `"c"`, dau cham thua) | Chuan hoa chuoi va anh xa theo bang trong `cau_hinh.yaml` | Dam bao `groupby` theo tram khong bi tach nhom do khac dau cham hay khoang trang. |
 
-## 4. Lưu ý nhanh
+## Ket qua chinh
 
-- **Thư mục `data/raw/` chỉ đọc:** Không chỉnh sửa hoặc ghi đè dữ liệu thô (đặc biệt không mở CSV bằng Excel rồi lưu lại).
-- **Không đưa tệp rác lên Git:** Các thư mục `.venv/`, `data/interim/`, `data/processed/`, `ket_qua/` đã được loại trừ sẵn trong `.gitignore`.
-- **Quy ước viết code:** Đặt tên định danh tiếng Việt không dấu, chuẩn PEP 8 (≤ 100 ký tự/dòng), có type hints và docstring theo [QUY_TAC_LAM_VIEC.md](phan_cong/QUY_TAC_LAM_VIEC.md).
+Cac con so duoi day khop voi `ket_qua/tom_tat.json`:
+
+- **Trung vi PM2.5 chung:** `28.9` $\mu\text{g/m}^3$ · **Ty le gio vuot nguong WHO:** `88.06%`.
+- **So sanh mua kho vs mua mua:**
+  - Trung vi mua kho: `25.4` $\mu\text{g/m}^3$ (ty le vuot WHO: `92.26%`).
+  - Trung vi mua mua: `30.53` $\mu\text{g/m}^3$ (ty le vuot WHO: `86.65%`).
+  - Ty so trung vi mua kho / mua mua: `0.83` lan.
+- **Tac dong cua mua theo gio:**
+  - PM2.5 trung binh khi khong mua: `31.78` $\mu\text{g/m}^3$.
+  - PM2.5 trung binh khi co mua: `28.97` $\mu\text{g/m}^3$ (**giam `8.84%`**).
+  - Do tre sau mua: `28.97` (1h), `29.17` (2h), `29.47` (3h) $\mu\text{g/m}^3$.
+
+## Moi truong
+
+- **Python:** `3.13.7`
+- **He dieu hanh:** Windows 11 (PowerShell)
