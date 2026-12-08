@@ -1,0 +1,70 @@
+du_an:
+  ten: "hcmc-pm25-weather-analysis"
+  mui_gio_dia_phuong: "Asia/Ho_Chi_Minh"
+  seed: 20262
+
+duong_dan:
+  tep_openaq_tho: "data/raw/hcmc_openaq_raw.csv"
+  tep_thoi_tiet_tho: "data/raw/weather_hcm.json"
+  du_lieu_hop_nhat: "data/interim/du_lieu_hop_nhat.csv"
+  tep_du_lieu_sach: "data/processed/du_lieu_sach.csv"
+  thu_muc_bang: "ket_qua/bang"
+  thu_muc_hinh: "ket_qua/hinh"
+  tep_tom_tat: "ket_qua/tom_tat.json"
+
+thoi_gian:
+  thang_mua_kho: [12, 1, 2, 3, 4]
+  thang_mua_mua: [5, 6, 7, 8, 9, 10, 11]
+
+nap_du_lieu:
+  cot_khoa_ghep: "thoi_diem_gio"
+  ma_hoa_csv: "utf-8-sig"
+
+lam_sach:
+  tham_so_muc_tieu: "pm25"
+  cot_bat_buoc_sau_hop_nhat:
+    - "thoi_diem_gio"
+    - "location_id"
+    - "location_name"
+    - "sensor_id"
+    - "parameter_name"
+    - "parameter_units"
+    - "value"
+    - "temperature_2m"
+    - "relative_humidity_2m"
+    - "precipitation"
+    - "wind_speed_10m"
+  cot_bo_hoan_toan:
+    - "locality"
+    - "meas_latitude"
+    - "meas_longitude"
+    - "summary_min"
+    - "summary_max"
+    - "summary_avg"
+    - "summary_median"
+  gioi_han_gia_tri:
+    pm25_min: 0.0
+    pm25_max: 500.0
+    do_am_min: 0.0
+    do_am_max: 100.0
+    nhiet_do_min: 5.0
+    nhiet_do_max: 50.0
+    luong_mua_min: 0.0
+    toc_do_gio_min: 0.0
+  chuan_hoa_don_vi:
+    "c": "°C"
+    "ug/m3": "µg/m³"
+  chuan_hoa_ten_tram:
+    "Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM, Cơ sở Linh Trung.": "VNUHCMUS Linh Trung"
+    "Linh Trung (Vietnam)": "Linh Trung"
+    "VNUHCMUS CAMPUS 1": "VNUHCMUS Co so 1"
+    "US Diplomatic Post: Ho Chi Minh City": "LSQ My TP.HCM"
+    "Lầu 2 VP ngoài nhà": "Lau 2 VP ngoai nha"
+    "Ngoai phong": "Ngoai phong"
+    "Ngoai nha": "Ngoai nha"
+
+phan_tich:
+  nguong_who_pm25: 15.0
+  nguong_who: 15.0
+  nguong_co_mua: 0.1
+  nguong_mua_vua_to: 2.5

@@ -1,0 +1,215 @@
+"""Diem vao CLI dieu phoi quy trinh xu ly, phan tich va truc quan hoa du lieu PM2.5."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+
+import pandas as pd
+
+from pm25_hcm.bieu_do import BoVeBieuDo
+from pm25_hcm.cau_hinh import CauHinh
+from pm25_hcm.lam_sach import BoLamSachDuLieu
+from pm25_hcm.lop_co_so import LoiDuAnError
+from pm25_hcm.nap import BoHopNhatNguon, BoNapOpenAQ, BoNapThoiTiet
+from pm25_hcm.phan_tich import BoPhanTichPM25, tong_hop, tra_loi_cau_hoi
+
+
+CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
+
+
+def thiet_lap_logger(duong_dan_log: Path) -> logging.Logger:
+    """Thiet lap logger ghi nhat ky vao tep ket_qua/nhat_ky.log."""
+    duong_dan_log.parent.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger("pm25_hcm")
+    logger.setLevel(logging.INFO)
+    logger.handlers.clear()
+
+    dinh_dang = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+    bo_ghi_tep = logging.FileHandler(duong_dan_log, encoding="utf-8")
+    bo_ghi_tep.setFormatter(dinh_dang)
+    logger.addHandler(bo_ghi_tep)
+    return logger
+
+
+def _lay_dict_cau_hinh(cau_hinh: CauHinh) -> dict:
+    """Lay tu dien cau hinh tu doi tuong CauHinh."""
+    if hasattr(cau_hinh, "du_lieu"):
+        return cau_hinh.du_lieu
+    return cau_hinh._du_lieu
+
+
+def chay_nap(cau_hinh: CauHinh, duong_dan_ra: Path, logger: logging.Logger) -> pd.DataFrame:
+    """Chay giai doan nap va hop nhat du lieu tho OpenAQ + Open-Meteo."""
+    cfg = _lay_dict_cau_hinh(cau_hinh)
+    duong_dan = cfg.get("duong_dan", {})
+    openaq_path = Path(duong_dan.get("tep_openaq_tho", "data/raw/hcmc_openaq_raw.csv"))
+    thoi_tiet_path = Path(duong_dan.get("tep_thoi_tiet_tho", "data/raw/weather_hcm.json"))
+
+    bo_openaq = BoNapOpenAQ(openaq_path, cau_hinh)
+    bo_thoi_tiet = BoNapThoiTiet(thoi_tiet_path, cau_hinh)
+    bo_hop_nhat = BoHopNhatNguon(cau_hinh, bo_openaq, bo_thoi_tiet)
+
+    df_hop_nhat = bo_hop_nhat.hop_nhat()
+    duong_dan_ra.parent.mkdir(parents=True, exist_ok=True)
+    df_hop_nhat.to_csv(duong_dan_ra, index=False, encoding="utf-8-sig")
+
+    logger.info("Giai doan nap: xuat %d dong ra %s", len(df_hop_nhat), duong_dan_ra)
+    print("[xong] nap")
+    return df_hop_nhat
+
+
+def chay_lam_sach(
+    cau_hinh: CauHinh,
+    duong_dan_vao: Path,
+    duong_dan_ra: Path,
+    logger: logging.Logger,
+    df_vao: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Chay giai doan lam sach du lieu va luu tep du_lieu_sach.csv."""
+    if df_vao is None:
+        if not duong_dan_vao.exists():
+            raise FileNotFoundError(f"Khong tim thay tep dau vao: {duong_dan_vao}")
+        df_vao = pd.read_csv(duong_dan_vao, encoding="utf-8-sig")
+
+    so_dong_vao = len(df_vao)
+    bo_lam_sach = BoLamSachDuLieu(cau_hinh)
+    tap_sach = bo_lam_sach.thuc_hien(df_vao)
+    df_sach = tap_sach.bang
+
+    duong_dan_ra.parent.mkdir(parents=True, exist_ok=True)
+    df_sach.to_csv(duong_dan_ra, index=False, encoding="utf-8-sig")
+
+    so_dong_ra = len(df_sach)
+    logger.info(
+        "Giai doan lam-sach: vao=%d, ra=%d, loai=%d, thong_ke=%s",
+        so_dong_vao,
+        so_dong_ra,
+        so_dong_vao - so_dong_ra,
+        bo_lam_sach.thong_ke,
+    )
+    print("[xong] lam-sach")
+    return df_sach
+
+
+def chay_phan_tich(
+    cau_hinh: CauHinh,
+    duong_dan_vao: Path,
+    thu_muc_bang: Path,
+    duong_dan_tom_tat: Path,
+    logger: logging.Logger,
+    df_sach: pd.DataFrame | None = None,
+) -> dict[str, object]:
+    """Chay giai doan phan tich, xuat bang CSV va tep tom_tat.json."""
+    if df_sach is None:
+        if not duong_dan_vao.exists():
+            raise FileNotFoundError(f"Khong tim thay tep du lieu sach: {duong_dan_vao}")
+        df_sach = pd.read_csv(duong_dan_vao, encoding="utf-8-sig")
+
+    thu_muc_bang.mkdir(parents=True, exist_ok=True)
+    duong_dan_tom_tat.parent.mkdir(parents=True, exist_ok=True)
+
+    _ = BoPhanTichPM25(cau_hinh)
+    ket_qua_tong_hop = tong_hop(df_sach, ["mua"])
+    ket_qua_tong_hop.to_csv(thu_muc_bang / "tong_hop_theo_mua.csv", index=False, encoding="utf-8-sig")
+
+    tom_tat = tra_loi_cau_hoi(df_sach)
+    duong_dan_tom_tat.write_text(
+        json.dumps(tom_tat, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+    logger.info("Giai doan phan-tich: xuat bang va %s (%d dong)", duong_dan_tom_tat, len(df_sach))
+    print("[xong] phan-tich")
+    return tom_tat
+
+
+def chay_bieu_do(
+    cau_hinh: CauHinh,
+    duong_dan_vao: Path,
+    thu_muc_hinh: Path,
+    logger: logging.Logger,
+    df_sach: pd.DataFrame | None = None,
+) -> list[Path]:
+    """Chay giai doan ve va luu 4 bieu do PNG vao ket_qua/hinh/."""
+    if df_sach is None:
+        if not duong_dan_vao.exists():
+            raise FileNotFoundError(f"Khong tim thay tep du lieu sach: {duong_dan_vao}")
+        df_sach = pd.read_csv(duong_dan_vao, encoding="utf-8-sig")
+
+    thu_muc_hinh.mkdir(parents=True, exist_ok=True)
+    bo_ve = BoVeBieuDo(cau_hinh)
+    ds_hinh = bo_ve.ve_tat_ca(df_sach, thu_muc_hinh)
+
+    logger.info("Giai doan bieu-do: da luu %d bieu do vao %s", len(ds_hinh), thu_muc_hinh)
+    print("[xong] bieu-do")
+    return ds_hinh
+
+
+def tao_parser() -> argparse.ArgumentParser:
+    """Tao bo phan tich tham so dong lenh cho chay.py."""
+    parser = argparse.ArgumentParser(
+        description="Dieu phoi quy trinh phan tich PM2.5 va thoi tiet TP.HCM."
+    )
+    parser.add_argument(
+        "--giai-doan",
+        choices=CAC_GIAI_DOAN,
+        default="tat-ca",
+        help="Giai doan can chay (mac dinh: tat-ca).",
+    )
+    parser.add_argument(
+        "--cau-hinh",
+        default="cau_hinh.yaml",
+        help="Duong dan toi tep cau hinh YAML (mac dinh: cau_hinh.yaml).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Ham dieu phoi chinh cua CLI."""
+    parser = tao_parser()
+    args = parser.parse_args(argv)
+    logger = thiet_lap_logger(Path("ket_qua/nhat_ky.log"))
+
+    try:
+        cau_hinh = CauHinh.tu_tep(args.cau_hinh)
+        duong_dan = _lay_dict_cau_hinh(cau_hinh).get("duong_dan", {})
+        tep_hop_nhat = Path(duong_dan.get("du_lieu_hop_nhat", "data/interim/du_lieu_hop_nhat.csv"))
+        tep_sach = Path(duong_dan.get("tep_du_lieu_sach", "data/processed/du_lieu_sach.csv"))
+        thu_muc_bang = Path(duong_dan.get("thu_muc_bang", "ket_qua/bang"))
+        thu_muc_hinh = Path(duong_dan.get("thu_muc_hinh", "ket_qua/hinh"))
+        tep_tom_tat = Path(duong_dan.get("tep_tom_tat", "ket_qua/tom_tat.json"))
+
+        df_hop_nhat = None
+        df_sach = None
+
+        if args.giai_doan in ("nap", "tat-ca"):
+            df_hop_nhat = chay_nap(cau_hinh, tep_hop_nhat, logger)
+
+        if args.giai_doan in ("lam-sach", "tat-ca"):
+            df_sach = chay_lam_sach(cau_hinh, tep_hop_nhat, tep_sach, logger, df_vao=df_hop_nhat)
+
+        if args.giai_doan in ("phan-tich", "tat-ca"):
+            chay_phan_tich(cau_hinh, tep_sach, thu_muc_bang, tep_tom_tat, logger, df_sach=df_sach)
+
+        if args.giai_doan in ("bieu-do", "tat-ca"):
+            chay_bieu_do(cau_hinh, tep_sach, thu_muc_hinh, logger, df_sach=df_sach)
+
+        return 0
+    except (LoiDuAnError, FileNotFoundError, ValueError, KeyError) as loi:
+        logger.error("Loi thuc thi: %s", loi)
+        print(f"[loi] {loi}", file=sys.stderr)
+        return 1
+    except Exception as loi:
+        logger.error("Loi khong mong doi: %s", loi)
+        print(f"[loi] Da xay ra loi: {loi}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

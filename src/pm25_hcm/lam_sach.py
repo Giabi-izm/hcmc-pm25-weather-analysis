@@ -294,7 +294,11 @@ class BoLamSachDuLieu:
     @staticmethod
     def _lay_dict_cau_hinh(cau_hinh):
         """Trich xuat tu dien cau hinh tu doi tuong CauHinh hoac dict."""
-        return cau_hinh.du_lieu if hasattr(cau_hinh, "du_lieu") else (cau_hinh or {})
+        if hasattr(cau_hinh, "du_lieu"):
+            return cau_hinh.du_lieu
+        if hasattr(cau_hinh, "_du_lieu"):
+            return cau_hinh._du_lieu
+        return cau_hinh or {}
 
     @staticmethod
     def lay_tu_dien_kieu(cau_hinh):
@@ -373,7 +377,9 @@ class BoLamSachDuLieu:
         so_danh_muc = int(self.dem_so_danh_muc_can_chuan_hoa(df_sach, tu_dien_tram, tu_dien_don_vi))
         df_sach = self.chuan_hoa_danh_muc(df_sach, tu_dien_tram, tu_dien_don_vi)
 
-        # 9. Tao cac cot dan xuat (nam, thang, gio, mua, vuot_who, co_mua, muc_mua)
+        # 9. Doi ten cot value thanh pm25 (neu can) va tao cac cot dan xuat
+        if "value" in df_sach.columns and "pm25" not in df_sach.columns:
+            df_sach = df_sach.rename(columns={"value": "pm25"})
         df_sach = self.tao_cot_dan_xuat(
             df_sach,
             nguong_who=cfg_pt.get("nguong_who", 15.0),
