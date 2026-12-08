@@ -338,7 +338,18 @@ class BoLamSachDuLieu:
         )
 
     def thuc_hien(self, df):
-        """Thuc hien lam sach du lieu: xu ly thieu, gop trung gio, loc kieu/nguong sai, chuan hoa danh muc, tao cot dan xuat."""
+        """Thuc hien quy trinh lam sach du lieu da nguon.
+
+        Tham so:
+            df: DataFrame du lieu tho hoac da hop nhat.
+
+        Tra ve:
+            Doi tuong TapDuLieuSach da chuan hoa va tao cot dan xuat.
+
+        Ngoai le:
+            DuLieuRongError: khi df rong hoac cot bat buoc toan gia tri thieu.
+            ThieuCotError: khi df thieu mot hoac nhieu cot bat buoc.
+        """
         # 1. Kiem tra bang rong va lay cau hinh
         if df.empty:
             raise DuLieuRongError("Dataframe rong")
@@ -398,7 +409,14 @@ class BoLamSachDuLieu:
         return TapDuLieuSach(df_sach)
 
     def thong_ke_thuc_hien(self, df):
-        """Thong ke so luong 4 nhom khuyet tat tren df va tra ve tu dien self.thong_ke."""
+        """Thong ke so luong 4 nhom khuyet tat tren df va tra ve tu dien self.thong_ke.
+
+        Tham so:
+            df: DataFrame can thong ke.
+
+        Tra ve:
+            Tu dien gom 4 khoa: gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
+        """
         self.thuc_hien(df)
         return self.thong_ke
 
@@ -414,13 +432,34 @@ def _lay_cau_hinh_mac_dinh(cau_hinh=None):
         return {}
 
 def lam_sach(df, cau_hinh=None):
-    """Lam sach bang du lieu ma khong sua df dau vao hay ghi tep."""
+    """Lam sach bang du lieu ma khong sua df dau vao hay ghi tep.
+
+    Tham so:
+        df: DataFrame tho hoac da hop nhat hai nguon.
+        cau_hinh: doi tuong CauHinh hoac dict tuy chon.
+
+    Tra ve:
+        DataFrame moi da duoc lam sach.
+
+    Ngoai le:
+        DuLieuRongError: khi bang rong hoac cot bat buoc toan gia tri thieu.
+        ThieuCotError: khi thieu cot bat buoc.
+    """
     bo_lam_sach = BoLamSachDuLieu(_lay_cau_hinh_mac_dinh(cau_hinh))
     return bo_lam_sach.thuc_hien(df).bang
 
 
 def thong_ke_lam_sach(truoc, sau=None, cau_hinh=None):
-    """Tra ve tu dien thong ke 4 nhom khuyet tat: gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa."""
+    """Tinh thong ke 4 nhom khuyet tat: gia_tri_thieu, ban_ghi_trung, kieu_sai, danh_muc_chuan_hoa.
+
+    Tham so:
+        truoc: DataFrame truoc khi lam sach.
+        sau: DataFrame sau khi lam sach (tuy chon).
+        cau_hinh: doi tuong CauHinh hoac dict tuy chon.
+
+    Tra ve:
+        Tu dien co dung 4 khoa voi gia tri kieu int.
+    """
     bo_lam_sach = BoLamSachDuLieu(_lay_cau_hinh_mac_dinh(cau_hinh))
     return bo_lam_sach.thong_ke_thuc_hien(truoc)
 

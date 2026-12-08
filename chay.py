@@ -24,7 +24,14 @@ CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
 
 def thiet_lap_logger(duong_dan_log: Path) -> logging.Logger:
-    """Thiet lap logger ghi nhat ky vao tep ket_qua/nhat_ky.log."""
+    """Thiet lap logger ghi nhat ky vao tep ket_qua/nhat_ky.log.
+
+    Tham so:
+        duong_dan_log: duong dan toi tep log dau ra.
+
+    Tra ve:
+        Doi tuong logging.Logger da duoc cau hinh.
+    """
     duong_dan_log.parent.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("pm25_hcm")
     logger.setLevel(logging.INFO)
@@ -38,14 +45,30 @@ def thiet_lap_logger(duong_dan_log: Path) -> logging.Logger:
 
 
 def _lay_dict_cau_hinh(cau_hinh: CauHinh) -> dict:
-    """Lay tu dien cau hinh tu doi tuong CauHinh."""
+    """Lay tu dien cau hinh tu doi tuong CauHinh.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+
+    Tra ve:
+        Tu dien chua toan bo tham so cau hinh.
+    """
     if hasattr(cau_hinh, "du_lieu"):
         return cau_hinh.du_lieu
     return cau_hinh._du_lieu
 
 
 def chay_nap(cau_hinh: CauHinh, duong_dan_ra: Path, logger: logging.Logger) -> pd.DataFrame:
-    """Chay giai doan nap va hop nhat du lieu tho OpenAQ + Open-Meteo."""
+    """Chay giai doan nap va hop nhat du lieu tho OpenAQ + Open-Meteo.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        duong_dan_ra: duong dan luu tep du_lieu_hop_nhat.csv.
+        logger: doi tuong ghi nhat ky.
+
+    Tra ve:
+        DataFrame da hop nhat hai nguon du lieu.
+    """
     cfg = _lay_dict_cau_hinh(cau_hinh)
     duong_dan = cfg.get("duong_dan", {})
     openaq_path = Path(duong_dan.get("tep_openaq_tho", "data/raw/hcmc_openaq_raw.csv"))
@@ -71,7 +94,21 @@ def chay_lam_sach(
     logger: logging.Logger,
     df_vao: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    """Chay giai doan lam sach du lieu va luu tep du_lieu_sach.csv."""
+    """Chay giai doan lam sach du lieu va luu tep du_lieu_sach.csv.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        duong_dan_vao: duong dan tep du_lieu_hop_nhat.csv.
+        duong_dan_ra: duong dan luu tep du_lieu_sach.csv.
+        logger: doi tuong ghi nhat ky.
+        df_vao: DataFrame dau vao tuy chon (neu da co san tu buoc nap).
+
+    Tra ve:
+        DataFrame da duoc lam sach va tao cot dan xuat.
+
+    Ngoai le:
+        FileNotFoundError: khi khong tim thay tep dau vao.
+    """
     if df_vao is None:
         if not duong_dan_vao.exists():
             raise FileNotFoundError(f"Khong tim thay tep dau vao: {duong_dan_vao}")
@@ -105,7 +142,22 @@ def chay_phan_tich(
     logger: logging.Logger,
     df_sach: pd.DataFrame | None = None,
 ) -> dict[str, object]:
-    """Chay giai doan phan tich, xuat bang CSV va tep tom_tat.json."""
+    """Chay giai doan phan tich, xuat bang CSV va tep tom_tat.json.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        duong_dan_vao: duong dan tep du_lieu_sach.csv.
+        thu_muc_bang: thu muc luu cac bang thong ke CSV.
+        duong_dan_tom_tat: duong dan luu tep tom_tat.json.
+        logger: doi tuong ghi nhat ky.
+        df_sach: DataFrame sach tuy chon (neu da co san tu buoc lam sach).
+
+    Tra ve:
+        Tu dien tom tat ket qua tra loi cau hoi nghien cuu.
+
+    Ngoai le:
+        FileNotFoundError: khi khong tim thay tep du lieu sach.
+    """
     if df_sach is None:
         if not duong_dan_vao.exists():
             raise FileNotFoundError(f"Khong tim thay tep du lieu sach: {duong_dan_vao}")
@@ -136,7 +188,21 @@ def chay_bieu_do(
     logger: logging.Logger,
     df_sach: pd.DataFrame | None = None,
 ) -> list[Path]:
-    """Chay giai doan ve va luu 4 bieu do PNG vao ket_qua/hinh/."""
+    """Chay giai doan ve va luu 4 bieu do PNG vao ket_qua/hinh/.
+
+    Tham so:
+        cau_hinh: doi tuong CauHinh cua du an.
+        duong_dan_vao: duong dan tep du_lieu_sach.csv.
+        thu_muc_hinh: thu muc luu cac tep bieu do PNG.
+        logger: doi tuong ghi nhat ky.
+        df_sach: DataFrame sach tuy chon (neu da co san tu buoc lam sach).
+
+    Tra ve:
+        Danh sach duong dan toi cac tep PNG da luu.
+
+    Ngoai le:
+        FileNotFoundError: khi khong tim thay tep du lieu sach.
+    """
     if df_sach is None:
         if not duong_dan_vao.exists():
             raise FileNotFoundError(f"Khong tim thay tep du lieu sach: {duong_dan_vao}")
@@ -152,7 +218,11 @@ def chay_bieu_do(
 
 
 def tao_parser() -> argparse.ArgumentParser:
-    """Tao bo phan tich tham so dong lenh cho chay.py."""
+    """Tao bo phan tich tham so dong lenh cho chay.py.
+
+    Tra ve:
+        Doi tuong ArgumentParser da khai bao --giai-doan va --cau-hinh.
+    """
     parser = argparse.ArgumentParser(
         description="Dieu phoi quy trinh phan tich PM2.5 va thoi tiet TP.HCM."
     )
@@ -171,7 +241,14 @@ def tao_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Ham dieu phoi chinh cua CLI."""
+    """Ham dieu phoi chinh cua CLI.
+
+    Tham so:
+        argv: danh sach doi so dong lenh tuy chon.
+
+    Tra ve:
+        Ma thoat 0 neu thanh cong, 1 neu co loi.
+    """
     parser = tao_parser()
     args = parser.parse_args(argv)
     logger = thiet_lap_logger(Path("ket_qua/nhat_ky.log"))

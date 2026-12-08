@@ -61,7 +61,11 @@ CAU_HINH_MAU = {
 
 @pytest.fixture
 def df_mau() -> pd.DataFrame:
-    """Doc tep du lieu mau nho trong tests/du_lieu_mau/."""
+    """Doc tep du lieu mau nho trong tests/du_lieu_mau/.
+
+    Tra ve:
+        DataFrame du lieu mau gom 10 dong co gai san khuyet tat.
+    """
     duong_dan = Path(__file__).resolve().parent / "du_lieu_mau" / "du_lieu_hop_nhat_mau.csv"
     return pd.read_csv(duong_dan, encoding="utf-8-sig")
 
@@ -85,7 +89,11 @@ def test_tap_du_lieu_sach_dunder() -> None:
 
 
 def test_lam_sach_bat_bien_va_khong_sua_dau_vao(df_mau: pd.DataFrame) -> None:
-    """Goi lam_sach 2 lan cho ket qua giong nhau va khong lam bien doi df dau vao."""
+    """Goi lam_sach 2 lan cho ket qua giong nhau va khong lam bien doi df dau vao.
+
+    Tham so:
+        df_mau: DataFrame du lieu mau tu fixture.
+    """
     ban_goc = df_mau.copy(deep=True)
 
     kq1 = lam_sach(df_mau, cau_hinh=CAU_HINH_MAU)
@@ -101,7 +109,11 @@ def test_lam_sach_bat_bien_va_khong_sua_dau_vao(df_mau: pd.DataFrame) -> None:
 
 
 def test_thong_ke_lam_sach_khop_tinh_tay(df_mau: pd.DataFrame) -> None:
-    """Kiem thu bat bien: thong_ke_lam_sach tra ve dung 4 khoa va khop dap so tinh tay."""
+    """Kiem thu bat bien: thong_ke_lam_sach tra ve dung 4 khoa va khop dap so tinh tay.
+
+    Tham so:
+        df_mau: DataFrame du lieu mau tu fixture.
+    """
     kq = thong_ke_lam_sach(df_mau, cau_hinh=CAU_HINH_MAU)
 
     assert set(kq.keys()) == {
@@ -124,7 +136,11 @@ def test_ca_bien_bang_rong() -> None:
 
 
 def test_ca_bien_thieu_cot_bat_buoc(df_mau: pd.DataFrame) -> None:
-    """Ca bien 2: thieu mot cot bat buoc phai phat ThieuCotError."""
+    """Ca bien 2: thieu mot cot bat buoc phai phat ThieuCotError.
+
+    Tham so:
+        df_mau: DataFrame du lieu mau tu fixture.
+    """
     bo_lam_sach = BoLamSachDuLieu(CAU_HINH_MAU)
     df_thieu = df_mau.drop(columns=["precipitation"])
     with pytest.raises(ThieuCotError):
@@ -132,7 +148,11 @@ def test_ca_bien_thieu_cot_bat_buoc(df_mau: pd.DataFrame) -> None:
 
 
 def test_ca_bien_cot_toan_gia_tri_thieu(df_mau: pd.DataFrame) -> None:
-    """Ca bien 3: mot cot bat buoc toan gia tri thieu (NaN) phai phat DuLieuRongError."""
+    """Ca bien 3: mot cot bat buoc toan gia tri thieu (NaN) phai phat DuLieuRongError.
+
+    Tham so:
+        df_mau: DataFrame du lieu mau tu fixture.
+    """
     bo_lam_sach = BoLamSachDuLieu(CAU_HINH_MAU)
     df_nan = df_mau.copy()
     df_nan["value"] = None
