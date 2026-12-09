@@ -13,6 +13,21 @@ duong_dan:
 nap_du_lieu:
   cot_khoa_ghep: "thoi_diem_gio"
   ma_hoa_csv: "utf-8-sig"
+  kieu_cot_doc_openaq:
+    locality: "string"
+
+  cot_bat_buoc_openaq:
+  - "location_id"
+  - "location_name"
+  - "sensor_id"
+  - "parameter_name"
+  - "parameter_units"
+  - "value"
+  - "period_interval"
+  - "datetime_from_local"
+
+  cot_thoi_gian_openaq: "datetime_from_local"
+  cot_thoi_gian_openaq_du_phong: "datetime_from_utc"
 
 lam_sach:
   tham_so_muc_tieu: "pm25"
