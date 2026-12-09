@@ -29,6 +29,12 @@ nap_du_lieu:
   cot_thoi_gian_openaq: "datetime_from_local"
   cot_thoi_gian_openaq_du_phong: "datetime_from_utc"
 
+  cot_bat_buoc_thoi_tiet:
+  - "time"
+  - "temperature_2m"
+  - "relative_humidity_2m"
+  - "precipitation"
+  - "wind_speed_10m"
 lam_sach:
   tham_so_muc_tieu: "pm25"
 
