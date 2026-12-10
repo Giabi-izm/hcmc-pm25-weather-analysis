@@ -7,10 +7,18 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+import yaml
 
+from pm25_hcm import nap_du_lieu
 from pm25_hcm.cau_hinh import CauHinh
-from pm25_hcm.lop_co_so import BoNapDuLieu, DuLieuRongError, LoiNapDuLieuError, ThieuCotError
-from pm25_hcm.nap import BoNapOpenAQ, BoNapThoiTiet
+from pm25_hcm.lop_co_so import (
+    BoNapDuLieu,
+    DuLieuRongError,
+    LoiGhepBangError,
+    LoiNapDuLieuError,
+    ThieuCotError,
+)
+from pm25_hcm.nap import BoHopNhatNguon, BoNapOpenAQ, BoNapThoiTiet
 
 
 def test_tep_bao_loi_khong_hop_le(tmp_path: Path) -> None:
@@ -295,3 +303,100 @@ def test_bo_nap_thoi_tiet_bao_loi(tmp_path:Path, caplog: pytest.LogCaptureFixtur
     with caplog.at_level("WARNING"):
         BoNapThoiTiet(tep_gian_doan, ch).nap()
     assert "gian doan" in caplog.text
+
+
+# HOP NHAT & NAP DU LIEU
+# kiem_tra_khoa_duy_nhat(df_tt[cot], cot) 
+# df_openaq.merge(df_tt, on=cot, how="left", validate="many_to_one", indicator=True)
+# so_khop / so_khong_khop -> drop("_merge")
+# _thong_so_ghep
+# logger.warning neu khong khop
+def test_bo_hop_nhat_nguon_hop_le(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Kiem tra ghep many-to-one giu nguyen so dong trai, thong_so_ghep va canh bao."""
+    ch = _cau_hinh_nap()
+    tep_aq = _ghi_openaq_csv(
+        tmp_path / "openaq.csv",
+        [
+            _dong_openaq(location_id=1),  # Cung gio weather -> khop (many-to-one)
+            _dong_openaq(location_id=2),  # Dong thu 2 cung gio -> test many-to-one
+            _dong_openaq(
+                location_id=3,  # Ngay khac weather -> khong khop (sinh NaN + warning)
+                datetime_from_local="2026-09-26T10:00:00+07:00",
+                datetime_from_utc="2026-09-26T03:00:00Z",
+            ),
+        ],
+    )
+    tep_tt = _ghi_thoi_tiet_json(tmp_path / "weather.json")
+
+    bo_ghep = BoHopNhatNguon(ch, BoNapOpenAQ(tep_aq, ch), BoNapThoiTiet(tep_tt, ch))
+    with caplog.at_level("WARNING"):  # Bat log tu buoc 4 (if so_khong_khop > 0)
+        df = bo_ghep.hop_nhat()
+
+    assert len(df) == 3  
+    assert "_merge" not in df.columns  
+    assert bo_ghep.thong_so_ghep["so_dong_khop"] == 2 
+    assert bo_ghep.thong_so_ghep["so_dong_khong_khop"] == 1  #1 dong 'left_only'
+    assert pd.isna(df["temperature_2m"].iloc[2])  # Dong khong khop mang NaN
+    assert "khong khop" in caplog.text  # Buoc 4: logger.warning khi so_khong_khop > 0
+
+
+def test_bo_hop_nhat_nguon_bao_loi(tmp_path: Path) -> None:
+    """Kiem tra BoHopNhatNguon chan trung khoa ben phai bang LoiGhepBangError."""
+    ch = _cau_hinh_nap()
+    tep_aq = _ghi_openaq_csv(tmp_path / "openaq.csv")
+    # Tao 2 dong trung gio trong weather.json 
+    tep_trung = _ghi_thoi_tiet_json(
+        tmp_path / "trung.json", time=["2026-09-24T16:00", "2026-09-24T16:00"]
+    )
+    bo_ghep = BoHopNhatNguon(ch, BoNapOpenAQ(tep_aq, ch), BoNapThoiTiet(tep_trung, ch))
+    with pytest.raises(LoiGhepBangError):
+        bo_ghep.hop_nhat()
+
+
+# not duong_dan.exists()
+# is_file()  in(.yaml/.yml) -> CauHinh.tu_tep(duong_dan) + lay_duong_dan(...)
+# is_dir() -> CauHinh.tu_tep() + duong_dan / lay_duong_dan(...).name
+# else (file khac .yaml/.yml) -> LoiNapDuLieuError
+
+# Chỉ đọc & trả df, không ghi thêm tệp mới
+
+def test_nap_du_lieu_hop_le(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)-> None:
+    """Kiem tra nap_du_lieu doc duoc ca thu muc lan YAML va khong ghi tep."""
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    _ghi_openaq_csv(raw / "openaq.csv", [_dong_openaq(), _dong_openaq(location_id=2)])
+    _ghi_thoi_tiet_json(raw / "weather.json")
+
+    # Ghi cau_hinh.yaml tro duong dan tuong doi toi raw/
+    du_lieu_yaml = _cau_hinh_nap().du_lieu
+    du_lieu_yaml["duong_dan"] = {
+        "tep_openaq_tho": "raw/openaq.csv",
+        "tep_thoi_tiet_tho": "raw/weather.json",
+    }
+    tep_yaml = tmp_path / "cau_hinh.yaml"
+    tep_yaml.write_text(yaml.safe_dump(du_lieu_yaml, sort_keys=False), encoding="utf-8")
+
+    # Doi CWD tam vao tmp_path de YAML tim thay "raw/..." ma khong anh huong test khac
+    monkeypatch.chdir(tmp_path)
+
+    tep_truoc = sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*"))
+
+    df_dir = nap_du_lieu(raw)  
+    df_yaml = nap_du_lieu(tep_yaml)
+
+    tep_sau = sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*"))
+    assert tep_sau == tep_truoc  # khong ghi tệp mới
+    assert df_dir.equals(df_yaml)  # Hai nhánh cho cùng DataFrame
+    assert len(df_dir) == 2
+    assert "temperature_2m" in df_dir.columns
+
+
+def test_nap_du_lieu_bao_loi(tmp_path: Path) -> None:
+    """Kiem tra nap_du_lieu bao LoiNapDuLieuError khi duong dan sai"""
+    with pytest.raises(LoiNapDuLieuError):  
+        nap_du_lieu(tmp_path / "khong_ton_tai")
+
+    tep_sai = tmp_path / "sai.txt"  
+    tep_sai.write_text("abc", encoding="utf-8")
+    with pytest.raises(LoiNapDuLieuError):
+        nap_du_lieu(tep_sai)
