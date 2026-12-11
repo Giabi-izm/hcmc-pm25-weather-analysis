@@ -21,3 +21,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *:Zone.Identifier
+
+sinh_du_lieu_mau.py
