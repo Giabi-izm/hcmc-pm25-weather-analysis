@@ -93,8 +93,3 @@ phan_tich:
   - "relative_humidity_2m"
   - "precipitation"
   - "wind_speed_10m"
-lam_sach:
-  tham_so_muc_tieu: "pm25"
-
-phan_tich:
-  nguong_who_pm25: 15.0
