@@ -15,6 +15,9 @@ duong_dan:
 thoi_gian:
   thang_mua_kho: [12, 1, 2, 3, 4]
   thang_mua_mua: [5, 6, 7, 8, 9, 10, 11]
+  tep_du_lieu_sach: "data/processed/du_lieu_sach.csv"
+
+  tep_tom_tat: "ket_qua/tom_tat.json"
 
 nap_du_lieu:
   cot_khoa_ghep: "thoi_diem_gio"
@@ -68,3 +71,30 @@ phan_tich:
   nguong_who: 15.0
   nguong_co_mua: 0.1
   nguong_mua_vua_to: 2.5
+  kieu_cot_doc_openaq:
+    locality: "string"
+
+  cot_bat_buoc_openaq:
+  - "location_id"
+  - "location_name"
+  - "sensor_id"
+  - "parameter_name"
+  - "parameter_units"
+  - "value"
+  - "period_interval"
+  - "datetime_from_local"
+
+  cot_thoi_gian_openaq: "datetime_from_local"
+  cot_thoi_gian_openaq_du_phong: "datetime_from_utc"
+
+  cot_bat_buoc_thoi_tiet:
+  - "time"
+  - "temperature_2m"
+  - "relative_humidity_2m"
+  - "precipitation"
+  - "wind_speed_10m"
+lam_sach:
+  tham_so_muc_tieu: "pm25"
+
+phan_tich:
+  nguong_who_pm25: 15.0
