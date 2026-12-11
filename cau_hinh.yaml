@@ -1,0 +1,42 @@
+du_an:
+  ten: "hcmc-pm25-weather-analysis"
+  mui_gio_dia_phuong: "Asia/Ho_Chi_Minh"
+  seed: 20262
+
+duong_dan:
+  tep_openaq_tho: "data/raw/hcmc_openaq_raw.csv"
+  tep_thoi_tiet_tho: "data/raw/weather_hcm.json"
+  tep_du_lieu_sach: "data/processed/du_lieu_sach.csv"
+
+  tep_tom_tat: "ket_qua/tom_tat.json"
+
+nap_du_lieu:
+  cot_khoa_ghep: "thoi_diem_gio"
+  ma_hoa_csv: "utf-8-sig"
+  kieu_cot_doc_openaq:
+    locality: "string"
+
+  cot_bat_buoc_openaq:
+  - "location_id"
+  - "location_name"
+  - "sensor_id"
+  - "parameter_name"
+  - "parameter_units"
+  - "value"
+  - "period_interval"
+  - "datetime_from_local"
+
+  cot_thoi_gian_openaq: "datetime_from_local"
+  cot_thoi_gian_openaq_du_phong: "datetime_from_utc"
+
+  cot_bat_buoc_thoi_tiet:
+  - "time"
+  - "temperature_2m"
+  - "relative_humidity_2m"
+  - "precipitation"
+  - "wind_speed_10m"
+lam_sach:
+  tham_so_muc_tieu: "pm25"
+
+phan_tich:
+  nguong_who_pm25: 15.0
