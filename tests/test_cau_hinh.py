@@ -157,3 +157,5 @@ def test_cau_hinh_yaml_du_an()-> None:
     assert ch.seed == 20262
     assert ch.cot_khoa_ghep == "thoi_diem_gio"
     assert ch.mui_gio_dia_phuong == "Asia/Ho_Chi_Minh"
+    assert "locality" in ch.lam_sach["cot_bo_hoan_toan"]
+    assert ch.phan_tich["nguong_co_mua"] == 0.1
