@@ -7,7 +7,7 @@
 
 ## Bảng tổng hợp kiến thức học phần mỗi người đều phải thực hành
 
-| Kiến thức bắt buộc trong học phần | Thành viên 1 | Thành viên 2 | Thành viên 3 |
+| Kiến thức bắt buộc trong học phần | Nguyễn Hoàng Minh Nhật | Lê Văn Đức | Nguyễn Tiến Phát |
 | :--- | :--- | :--- | :--- |
 | **Tệp Python phụ trách** | `tai_du_lieu.py`, `cau_hinh.py`, `lop_co_so.py`, `nap.py`, `__init__.py`, `1.0-khao-sat-ban-dau.ipynb` | `lam_sach.py`, `chay.py` | `phan_tich.py`, `bieu_do.py` |
 | **Hàm công khai (Mục 5.2)** | `nap_du_lieu` | `lam_sach`, `thong_ke_lam_sach` | `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do` |
@@ -21,7 +21,7 @@
 
 ---
 
-## 1. Thành viên 1 — OOP Cấu hình, Nạp đa nguồn & Khảo sát dữ liệu thô
+## 1. Nguyễn Hoàng Minh Nhật — OOP Cấu hình, Nạp đa nguồn & Khảo sát dữ liệu thô
 
 ### Những việc cần làm
 1. **Lưu trữ dữ liệu ngoài, viết mã tải dữ liệu tự động (`tai_du_lieu.py`) & quản lý tệp gốc:**
@@ -39,7 +39,7 @@
    - Lớp `BoHopNhatNguon`: Nhận `CauHinh`, `BoNapOpenAQ`, `BoNapThoiTiet` qua `__init__` (**quan hệ chứa — Composition**), dùng `numpy` & `pandas` kiểm tra tính duy nhất của khoá bên phải và thực hiện `merge(..., on="thoi_diem_gio", how="left", validate="many_to_one")`.
    - Viết hàm vỏ mỏng `nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame` và xuất 6 hàm công khai tại `src/pm25_hcm/__init__.py`.
 4. **Khảo sát dữ liệu thô (`notebooks/1.0-khao-sat-ban-dau.ipynb`) & Từ điển dữ liệu:**
-   - Dùng `pandas` và `numpy` khảo sát định lượng 4 nhóm khuyết tật trên dữ liệu thô trước khi bàn giao cho Thành viên 2 làm sạch.
+   - Dùng `pandas` và `numpy` khảo sát định lượng 4 nhóm khuyết tật trên dữ liệu thô trước khi bàn giao cho Lê Văn Đức làm sạch.
    - Viết `tai_lieu/tu_dien_du_lieu.md` mô tả đầy đủ ý nghĩa, kiểu, đơn vị, miền giá trị từng cột.
 5. **Viết kiểm thử và đóng gói kho (`tests/test_nap.py`):**
    - Viết `tests/test_nap.py` ($\ge 5$ hàm test): Kiểm thử lớp `CauHinh`, `BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon` và hàm `nap_du_lieu` (cả ca thường lẫn ca biên `pytest.raises`).
@@ -53,7 +53,7 @@
 
 ---
 
-## 2. Thành viên 2 — OOP Làm sạch, Chuẩn hoá dữ liệu, Điều phối CLI (`chay.py`) & `README.md`
+## 2. Lê Văn Đức — OOP Làm sạch, Chuẩn hoá dữ liệu, Điều phối CLI (`chay.py`) & `README.md`
 
 ### Những việc cần làm
 1. **Thiết kế lớp OOP và lập trình làm sạch dữ liệu (`src/pm25_hcm/lam_sach.py`):**
@@ -94,7 +94,7 @@
 
 ---
 
-## 3. Thành viên 3 — OOP Phân tích Vector hoá NumPy & Trực quan hoá dữ liệu
+## 3. Nguyễn Tiến Phát — OOP Phân tích Vector hoá NumPy & Trực quan hoá dữ liệu
 
 ### Những việc cần làm
 1. **Thiết kế lớp OOP và lập trình phân tích số liệu (`src/pm25_hcm/phan_tich.py`):**

@@ -9,13 +9,9 @@ THU_MUC_SRC = Path(__file__).resolve().parents[1] / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from pm25_hcm.phan_tich import (
-    BoPhanTichPM25,
-    DuLieuRongError,
-    ThieuCotError,
-    tong_hop,
-    tra_loi_cau_hoi,
-)
+from pm25_hcm.cau_hinh import CauHinh
+from pm25_hcm.lop_co_so import DuLieuRongError, ThieuCotError
+from pm25_hcm.phan_tich import BoPhanTichPM25, tong_hop, tra_loi_cau_hoi
 
 
 def _tao_bang_mau() -> pd.DataFrame:
@@ -143,6 +139,23 @@ def test_bo_phan_tich_oop_va_phuong_thuc_dac_biet() -> None:
     ban_sao = bp.ket_qua
     ban_sao.clear()
     assert bp["trung_vi_mua_kho"] == 30.0
+
+
+def test_bo_phan_tich_dung_cau_hinh_yaml_that(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Doc cau_hinh.yaml mac dinh va dung nguong WHO de phan tich bang mau."""
+    monkeypatch.chdir(THU_MUC_SRC.parent)
+    cau_hinh = CauHinh.tu_tep()
+    bo_phan_tich = BoPhanTichPM25(cau_hinh)
+    df = _tao_bang_mau()
+
+    assert bo_phan_tich._cau_hinh is cau_hinh
+    assert bo_phan_tich.seed == cau_hinh.seed
+    assert bo_phan_tich.cot_pm25 == cau_hinh.cot_pm25
+    assert bo_phan_tich.nguong_who == cau_hinh.nguong_who
+
+    ket_qua = bo_phan_tich.tra_loi_cau_hoi(df)
+    so_gio_vuot_nguong = (df[cau_hinh.cot_pm25] > cau_hinh.nguong_who).sum()
+    assert ket_qua["ty_le_vuot_who_pct"] == round(100 * so_gio_vuot_nguong / len(df), 2)
 
 
 def test_tra_loi_cau_hoi_so_lieu_tinh_tay() -> None:

@@ -3,17 +3,8 @@ import logging
 import numpy as np
 import pandas as pd
 
-try:
-    from .lop_co_so import DuLieuRongError, LoiDuAnError, ThieuCotError
-except ImportError:
-    class LoiDuAnError(Exception):
-        pass
-
-    class DuLieuRongError(LoiDuAnError):
-        pass
-
-    class ThieuCotError(LoiDuAnError):
-        pass
+from .cau_hinh import CauHinh
+from .lop_co_so import DuLieuRongError, LoiDuAnError, ThieuCotError
 
 
 nhat_ky = logging.getLogger(__name__)
@@ -24,10 +15,8 @@ def _lay_cau_hinh_mac_dinh(cau_hinh: object = None) -> object:
     if cau_hinh is not None:
         return cau_hinh
     try:
-        from .cau_hinh import CauHinh
-
         return CauHinh.tu_tep()
-    except (ImportError, OSError, LoiDuAnError):
+    except (OSError, LoiDuAnError):
         return {}
 
 
