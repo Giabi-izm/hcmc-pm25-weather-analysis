@@ -4,12 +4,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from .phan_tich import (
-    BoPhanTichPM25,
-    DuLieuRongError,
-    ThieuCotError,
-    _lay_cau_hinh_mac_dinh,
-)
+from .lop_co_so import DuLieuRongError, ThieuCotError
+from .phan_tich import BoPhanTichPM25, _lay_cau_hinh_mac_dinh
 
 nhat_ky = logging.getLogger(__name__)
 
