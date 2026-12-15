@@ -1,3 +1,5 @@
+"""Ve va xuat 4 bieu do PNG phan tich PM2.5 theo mua va thoi tiet."""
+
 import logging
 from pathlib import Path
 
@@ -18,6 +20,8 @@ class BoVeBieuDo:
     """
 
     COT_BAT_BUOC = (
+        "location_id",
+        "thoi_diem_gio",
         "mua",
         "thang",
         "gio",
@@ -30,7 +34,11 @@ class BoVeBieuDo:
     )
 
     def __init__(self, cau_hinh: object = None) -> None:
-        """Khoi tao bo ve bieu do va bo phan tich dung chung cau hinh."""
+        """Khoi tao bo ve bieu do va bo phan tich dung chung cau hinh.
+
+        Tham so:
+            cau_hinh: doi tuong CauHinh hoac tu dien tham so tuy chon.
+        """
         self._cau_hinh = _lay_cau_hinh_mac_dinh(cau_hinh)
         self._bo_phan_tich = BoPhanTichPM25(self._cau_hinh)
         self._danh_sach_tep: list[Path] = []
@@ -86,45 +94,40 @@ class BoVeBieuDo:
         ax.boxplot(du_lieu, showfliers=False)
         ax.set_xticks(range(1, len(nhan) + 1))
         ax.set_xticklabels(nhan)
-        ax.axhline(
-            self.nguong_who,
-            color="red",
-            linestyle="--",
-            label=f"Nguong WHO ({self.nguong_who} ug/m3)",
-        )
         ax.set_ylim(bottom=0)
         ax.set_title("Phan bo PM2.5 giua mua kho va mua mua")
         ax.set_xlabel("Mua trong nam")
         ax.set_ylabel("Nong do PM2.5 (ug/m3)")
-        ax.legend()
         return self._luu_hinh(fig, thu_muc / "h1_phan_bo_pm25_theo_mua.png")
 
     def _ve_h2_dien_bien_thang(self, df: pd.DataFrame, thu_muc: Path) -> Path:
-        """Ve h2 dien bien thang cua PM2.5 trung vi, % vuot WHO va luong mua."""
+        """Ve trung vi theo gio, ty le ngay-tram 24h va luong mua theo thang."""
         bang = df.copy()
-        bang["_vuot"] = bang[self.cot_pm25] > self.nguong_who
         thang_df = (
             bang.groupby("thang", as_index=False)
             .agg(
                 pm25_tv=(self.cot_pm25, "median"),
-                vuot_pct=("_vuot", "mean"),
                 mua_tb=("precipitation", "mean"),
             )
             .sort_values("thang")
         )
-        thang_df["vuot_pct"] = thang_df["vuot_pct"] * 100.0
+        ngay = self._bo_phan_tich.trung_binh_ngay(df)
+        ngay = ngay[ngay["du_24_gio"]].copy()
+        ngay["vuot"] = ngay["pm25_tb_24h"] > self.nguong_who
+        theo_ngay = ngay.groupby("thang", as_index=False)["vuot"].mean()
+        theo_ngay["vuot_pct"] = theo_ngay["vuot"] * 100
 
         fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 8), sharex=True)
         ax1.plot(thang_df["thang"], thang_df["pm25_tv"], marker="o", label="PM2.5 trung vi")
-        ax1.axhline(self.nguong_who, color="red", linestyle="--", label="Nguong WHO")
         ax1.set_ylim(bottom=0)
         ax1.set_ylabel("PM2.5 (ug/m3)")
-        ax1.set_title("Dien bien PM2.5, ty le vuot WHO va luong mua theo thang")
+        ax1.set_title("PM2.5, ngay-tram tren muc 24h va luong mua theo thang")
         ax1.legend()
 
-        ax2.bar(thang_df["thang"], thang_df["vuot_pct"], color="tab:red", label="Vuot WHO (%)")
+        ax2.bar(theo_ngay["thang"], theo_ngay["vuot_pct"], color="tab:red",
+                label=f"TB 24h > {self.nguong_who:g} ug/m3")
         ax2.set_ylim(0, 100)
-        ax2.set_ylabel("Vuot WHO (%)")
+        ax2.set_ylabel("Ngay-tram (%)")
         ax2.legend()
 
         ax3.bar(thang_df["thang"], thang_df["mua_tb"], color="tab:blue", label="Luong mua TB")
@@ -150,7 +153,6 @@ class BoVeBieuDo:
 
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
         ax1.bar(nhan_muc, gia_tri_muc, color="tab:cyan", label="PM2.5 TB")
-        ax1.axhline(self.nguong_who, color="red", linestyle="--", label="Nguong WHO")
         ax1.set_ylim(bottom=0)
         ax1.set_title("PM2.5 theo cuong do mua")
         ax1.set_xlabel("Muc mua")
@@ -158,7 +160,6 @@ class BoVeBieuDo:
         ax1.legend()
 
         ax2.plot(nhan_tre, gia_tri_tre, marker="o", color="tab:green", label="PM2.5 TB")
-        ax2.axhline(self.nguong_who, color="red", linestyle="--", label="Nguong WHO")
         ax2.set_ylim(bottom=0)
         ax2.set_title("PM2.5 sau mua 1-3 gio")
         ax2.set_xlabel("Thoi diem")
@@ -177,7 +178,6 @@ class BoVeBieuDo:
             nhanh = theo_gio[theo_gio["mua"] == ma].sort_values("gio")
             if not nhanh.empty:
                 ax1.plot(nhanh["gio"], nhanh[self.cot_pm25], marker=".", label=ten)
-        ax1.axhline(self.nguong_who, color="red", linestyle="--", label="Nguong WHO")
         ax1.set_ylim(bottom=0)
         ax1.set_title("Chu ky PM2.5 theo 24 gio")
         ax1.set_xlabel("Gio trong ngay")
