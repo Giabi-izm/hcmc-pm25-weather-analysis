@@ -17,7 +17,7 @@ from pm25_hcm.cau_hinh import CauHinh
 from pm25_hcm.lam_sach import BoLamSachDuLieu
 from pm25_hcm.lop_co_so import LoiDuAnError
 from pm25_hcm.nap import BoHopNhatNguon, BoNapOpenAQ, BoNapThoiTiet
-from pm25_hcm.phan_tich import BoPhanTichPM25, tong_hop, tra_loi_cau_hoi
+from pm25_hcm.phan_tich import BoPhanTichPM25
 
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
@@ -166,11 +166,11 @@ def chay_phan_tich(
     thu_muc_bang.mkdir(parents=True, exist_ok=True)
     duong_dan_tom_tat.parent.mkdir(parents=True, exist_ok=True)
 
-    _ = BoPhanTichPM25(cau_hinh)
-    ket_qua_tong_hop = tong_hop(df_sach, ["mua"])
+    bo_phan_tich = BoPhanTichPM25(cau_hinh)
+    ket_qua_tong_hop = bo_phan_tich.tong_hop(df_sach, ["mua"])
     ket_qua_tong_hop.to_csv(thu_muc_bang / "tong_hop_theo_mua.csv", index=False, encoding="utf-8-sig")
 
-    tom_tat = tra_loi_cau_hoi(df_sach)
+    tom_tat = bo_phan_tich.tra_loi_cau_hoi(df_sach)
     duong_dan_tom_tat.write_text(
         json.dumps(tom_tat, ensure_ascii=False, indent=2),
         encoding="utf-8",
