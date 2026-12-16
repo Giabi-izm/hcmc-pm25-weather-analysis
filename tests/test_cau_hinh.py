@@ -154,8 +154,22 @@ def test_cau_hinh_yaml_du_an()-> None:
     tep_goc = Path(__file__).resolve().parent.parent / "cau_hinh.yaml"
     ch = CauHinh.tu_tep(tep_goc)
 
+    # 1. Kiem tra gia tri chinh
     assert ch.seed == 20262
     assert ch.cot_khoa_ghep == "thoi_diem_gio"
     assert ch.mui_gio_dia_phuong == "Asia/Ho_Chi_Minh"
     assert "locality" in ch.lam_sach["cot_bo_hoan_toan"]
     assert ch.phan_tich["nguong_co_mua"] == 0.1
+    
+    # 2. Kiem tra phan nap_du_lieu xem du cac cot bat buoc va cot doc dau vao
+    assert "kieu_cot_doc_openaq" in ch.nap_du_lieu
+    assert "cot_bat_buoc_openaq" in ch.nap_du_lieu
+    assert "cot_bat_buoc_thoi_tiet" in ch.nap_du_lieu
+
+    # 3. Kiem tra trung lap khoa
+    da_thay = set()
+    for muc, noi_dung in ch.du_lieu.items():
+        if isinstance(noi_dung, dict):
+            for khoa in noi_dung:
+                assert khoa not in da_thay, f"Khoa '{khoa}' bi trung o muc '{muc}'"
+            da_thay.add(khoa)
