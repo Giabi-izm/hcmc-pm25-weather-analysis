@@ -86,14 +86,16 @@ class BoLamSachDuLieu:
 
     @staticmethod
     def xu_ly_gia_tri_thieu(df):
-        """ Xoa dong co gia tri thieu neu len(df) > 10000, cot datatime bi thieu, nguoc lai dien gia tri mode neu cot co kieu chu va mean neu cot co kieu so"""
+        """Bảng nhỏ chỉ điền thiếu cho các cột phụ, bảng lớn loại dòng thiếu."""
         df = df.copy()
         if len(df) > 10000:
             return df.dropna()
+        cot_chinh = BoLamSachDuLieu.KHOA_GOP_GIO + ["value", "pm25"]
+        df = df.dropna(subset=[cot for cot in cot_chinh if cot in df.columns])
         for cot in df.columns:
-            if cot == "pm25":
-                df.dropna(subset = [cot])
-            elif is_numeric_dtype(df[cot]):
+            if cot in cot_chinh or not df[cot].isna().any():
+                continue
+            if is_numeric_dtype(df[cot]):
                 df[cot] = df[cot].fillna(df[cot].mean())
             elif is_string_dtype(df[cot]) or is_bool_dtype(df[cot]):
                 df[cot] = df[cot].fillna(df[cot].mode()[0])
@@ -102,17 +104,18 @@ class BoLamSachDuLieu:
         return df
     
     @staticmethod
-    def dem_so_ban_ghi_trung(df):
-        """ Dem so ban ghi trung gio"""
-        df = df.copy()
-        return df["thoi_diem_gio"].duplicated().sum()
+    def dem_so_ban_ghi_trung(df: pd.DataFrame) -> int:
+        """Đếm số dòng dư theo đúng khóa dùng để gộp."""
+        return int(df.duplicated(subset=BoLamSachDuLieu.KHOA_GOP_GIO).sum())
+
+    KHOA_GOP_GIO = ["location_id", "sensor_id", "parameter_name", "thoi_diem_gio"]
 
     @staticmethod
-    def gop_ban_ghi_trung(df, ds_khoa):
-        """ Giu lai ban ghi index thap hon trong so cac ban ghi trung"""
+    def gop_ban_ghi_trung(df: pd.DataFrame, ds_khoa: list[str]) -> pd.DataFrame:
+        """Tính trung bình các phép đo hợp lệ và giữ thông tin phụ của dòng đầu."""
         df = df.copy()
-        df = df.drop_duplicates(subset = [ten for ten in ds_khoa], keep = "first")
-        return df
+        df["value"] = df.groupby(ds_khoa)["value"].transform("mean")
+        return df.drop_duplicates(subset=ds_khoa, keep="first")
     
     @staticmethod
     def _dung_kieu(cot_series, kieu_mong_muon):
@@ -366,22 +369,24 @@ class BoLamSachDuLieu:
 
         # 4. Dem va xu ly gia tri thieu
         so_thieu = int(self.dem_so_gia_tri_thieu(df_sach))
+        # Không điền PM2.5 hay khóa nhóm bị thiếu bằng giá trị của nhóm khác.
+        self.kiem_tra_cot_bat_buoc(df_sach, self.KHOA_GOP_GIO + ["value"])
         df_sach = self.xu_ly_gia_tri_thieu(df_sach)
 
-        # 5. Dem va xu ly ban ghi trung gio
-        so_trung = int(self.dem_so_ban_ghi_trung(df_sach))
-        ds_khoa = [k for k in ("location_id", "sensor_id", "parameter_name", "thoi_diem_gio") if k in df_sach.columns]
-        df_sach = self.gop_ban_ghi_trung(df_sach, ds_khoa or ["thoi_diem_gio"])
-
-        # 6. Dem va xu ly kieu du lieu sai
+        # 5. Dem va xu ly kieu du lieu sai
         tu_dien_kieu = self.lay_tu_dien_kieu(self._cau_hinh)
         so_kieu_sai = int(self.dem_kieu_sai(df_sach, tu_dien_kieu))
         df_sach = self.xu_ly_kieu_sai(df_sach, tu_dien_kieu)
 
-        # 7. Dem va loai bo cac dong co gia tri nam ngoai nguong hop le
+        # 6. Lọc từng phép đo trước khi tính trung bình để tránh che mất ngoại lai.
         tu_dien_nguong = self.lay_tu_dien_nguong(self._cau_hinh)
         so_nguong_sai = int(self.dem_nguong_sai(df_sach, tu_dien_nguong))
         df_sach = self.xu_ly_nguong_sai(df_sach, tu_dien_nguong)
+
+        # 7. Mỗi trạm, cảm biến và thông số chỉ còn một giá trị cho mỗi giờ.
+        df_sach = df_sach.dropna(subset=self.KHOA_GOP_GIO + ["value"])
+        so_trung = self.dem_so_ban_ghi_trung(df_sach)
+        df_sach = self.gop_ban_ghi_trung(df_sach, self.KHOA_GOP_GIO)
 
         # 8. Dem va chuan hoa danh muc (ten tram, don vi do)
         tu_dien_tram, tu_dien_don_vi = self.lay_tu_dien_danh_muc(self._cau_hinh)
