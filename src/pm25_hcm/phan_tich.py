@@ -1,3 +1,5 @@
+"""Phan tich so lieu PM2.5 theo mua, luong mua va yeu to thoi tiet."""
+
 import logging
 
 import numpy as np
@@ -5,7 +7,6 @@ import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import DuLieuRongError, LoiDuAnError, ThieuCotError
-
 
 nhat_ky = logging.getLogger(__name__)
 
@@ -32,7 +33,11 @@ class BoPhanTichPM25:
     COT_PM25_MAC_DINH = "pm25"
 
     def __init__(self, cau_hinh: object = None) -> None:
-        """Khoi tao bo phan tich va doc nguong WHO, seed tu cau hinh."""
+        """Khoi tao bo phan tich va doc nguong WHO, seed tu cau hinh.
+
+        Tham so:
+            cau_hinh: doi tuong CauHinh hoac tu dien tham so tuy chon.
+        """
         self._cau_hinh = _lay_cau_hinh_mac_dinh(cau_hinh)
         self._ket_qua: dict[str, object] = {}
         self.nguong_who = self.NGUONG_WHO_MAC_DINH
@@ -121,7 +126,7 @@ class BoPhanTichPM25:
     def _thong_ke_mang(
         mang: np.ndarray, nguong_who: float
     ) -> dict[str, float]:
-        """Tinh trung vi, trung binh, do lech chuan, P90 va % vuot WHO."""
+        """Tinh thong ke mo ta va ty le ban ghi theo gio vuot nguong WHO."""
         if mang.size == 0:
             return {
                 "trung_vi": 0.0,
@@ -130,6 +135,7 @@ class BoPhanTichPM25:
                 "p90": 0.0,
                 "ty_le_vuot_who_pct": 0.0,
             }
+        # Điều kiện trả về một mảng True/False. Tổng là số bản ghi lớn hơn ngưỡng.
         so_vuot = (mang > nguong_who).sum()
         return {
             "trung_vi": float(np.median(mang)),
@@ -145,9 +151,12 @@ class BoPhanTichPM25:
         pm25 = np.array(df[self.cot_pm25].values, dtype=float)
         mua = np.array(df["mua"].values)
 
+        # Chia mảng PM2.5 thành hai mùa bằng điều kiện lọc của NumPy.
+        pm25_mua_kho = pm25[mua == "mua_kho"]
+        pm25_mua_mua = pm25[mua == "mua_mua"]
         tk_chung = self._thong_ke_mang(pm25, self.nguong_who)
-        tk_kho = self._thong_ke_mang(pm25[mua == "mua_kho"], self.nguong_who)
-        tk_mua = self._thong_ke_mang(pm25[mua == "mua_mua"], self.nguong_who)
+        tk_kho = self._thong_ke_mang(pm25_mua_kho, self.nguong_who)
+        tk_mua = self._thong_ke_mang(pm25_mua_mua, self.nguong_who)
 
         if tk_mua["trung_vi"] > 0:
             ty_so = tk_kho["trung_vi"] / tk_mua["trung_vi"]
@@ -176,6 +185,48 @@ class BoPhanTichPM25:
             return 0.0
         return round(float(np.corrcoef(x_sach, y_sach)[0, 1]), 4)
 
+    def trung_binh_ngay(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Tinh trung binh PM2.5 theo ngay-tram tu 24 gio dia phuong hop le.
+
+        Tham so:
+            df: bang du lieu sach co cot location_id, thoi_diem_gio va PM2.5.
+
+        Tra ve:
+            Bang trung binh ngay-tram kem so_gio, pm25_tb_24h, du_24_gio va mua.
+
+        Ngoai le:
+            DuLieuRongError: khi df rong.
+            ThieuCotError: khi df thieu location_id, thoi_diem_gio hoac cot PM2.5.
+        """
+        self.kiem_tra_bang(df, ["location_id", "thoi_diem_gio", self.cot_pm25])
+        # 1. Chuẩn bị các cột cần dùng và chuyển thời gian sang giờ Việt Nam.
+        cot = ["location_id", "thoi_diem_gio", self.cot_pm25]
+        if "sensor_id" in df.columns:
+            cot.append("sensor_id")
+        bang = df[cot].copy()
+        if "sensor_id" not in bang.columns:
+            bang["sensor_id"] = "khong_xac_dinh"
+        thoi_gian_utc = pd.to_datetime(bang["thoi_diem_gio"], errors="coerce", utc=True)
+        bang["thoi_gian"] = thoi_gian_utc.dt.tz_convert("Asia/Ho_Chi_Minh").dt.floor("h")
+        bang[self.cot_pm25] = pd.to_numeric(bang[self.cot_pm25], errors="coerce")
+        bang = bang.dropna(subset=["location_id", "sensor_id", "thoi_gian", self.cot_pm25])
+        # 2. Tính từng cảm biến theo giờ, rồi tính trung bình các cảm biến trong trạm.
+        theo_cam_bien = bang.groupby(
+            ["location_id", "sensor_id", "thoi_gian"], as_index=False
+        )[self.cot_pm25].mean()
+        theo_gio = theo_cam_bien.groupby(
+            ["location_id", "thoi_gian"], as_index=False
+        )[self.cot_pm25].mean()
+        # 3. Tính trung bình ngày cho mỗi trạm và đánh dấu ngày có đủ 24 giờ.
+        theo_gio["ngay"] = theo_gio["thoi_gian"].dt.date
+        ngay = theo_gio.groupby(["location_id", "ngay"], as_index=False).agg(
+            so_gio=("thoi_gian", "nunique"), pm25_tb_24h=(self.cot_pm25, "mean")
+        )
+        ngay["du_24_gio"] = ngay["so_gio"] == 24
+        ngay["thang"] = pd.to_datetime(ngay["ngay"]).dt.month
+        ngay["mua"] = np.where(ngay["thang"].isin([12, 1, 2, 3, 4]), "mua_kho", "mua_mua")
+        return ngay
+
     def _phan_tich_mua_va_thoi_tiet(
         self, df: pd.DataFrame
     ) -> dict[str, object]:
@@ -190,6 +241,7 @@ class BoPhanTichPM25:
             df, [self.cot_pm25, "mua", "co_mua", "muc_mua"] + cot_thoi_tiet
         )
 
+        # Sắp xếp trước khi tính trung bình trượt và dịch trạng thái mưa.
         cot_sap_xep = [
             c for c in ["location_id", "thoi_diem_gio"] if c in df.columns
         ]
@@ -199,15 +251,21 @@ class BoPhanTichPM25:
         pm25 = np.array(bang[self.cot_pm25].values, dtype=float)
         co_mua = np.array(bang["_co_mua_bool"].values, dtype=bool)
 
-        tb_khong_mua = (
-            float(np.mean(pm25[~co_mua])) if (~co_mua).sum() > 0 else 0.0
-        )
-        tb_co_mua = float(np.mean(pm25[co_mua])) if co_mua.sum() > 0 else 0.0
+        # Tách hai nhóm để so sánh PM2.5 trung bình.
+        pm25_khong_mua = pm25[~co_mua]
+        pm25_co_mua = pm25[co_mua]
+        tb_khong_mua = 0.0
+        tb_co_mua = 0.0
+        if len(pm25_khong_mua) > 0:
+            tb_khong_mua = float(np.mean(pm25_khong_mua))
+        if len(pm25_co_mua) > 0:
+            tb_co_mua = float(np.mean(pm25_co_mua))
         if tb_khong_mua > 0 and co_mua.sum() > 0:
             pct_giam = (tb_khong_mua - tb_co_mua) / tb_khong_mua * 100.0
         else:
             pct_giam = 0.0
 
+        # Bảng chéo cho biết PM2.5 trung bình theo mùa và mức mưa.
         bang_cheo = (
             bang.pivot_table(
                 index="muc_mua",
@@ -221,6 +279,7 @@ class BoPhanTichPM25:
             .to_dict()
         )
 
+        # rolling(24) và shift bên dưới đếm theo dòng, không kiểm tra khoảng cách giờ.
         if "location_id" in bang.columns:
             tb_truot = (
                 bang.groupby("location_id")[self.cot_pm25]
@@ -239,12 +298,11 @@ class BoPhanTichPM25:
             gia_tri = float(dong_tre.mean()) if len(dong_tre) > 0 else 0.0
             tre_sau_mua[f"tre_{gio_tre}h"] = round(gia_tri, 2)
 
-        tuong_quan = {
-            cot: self._tinh_tuong_quan(
-                pm25, np.array(bang[cot].values, dtype=float)
-            )
-            for cot in cot_thoi_tiet
-        }
+        # Tính tương quan PM2.5 với từng cột thời tiết.
+        tuong_quan = {}
+        for cot in cot_thoi_tiet:
+            gia_tri_thoi_tiet = np.array(bang[cot].values, dtype=float)
+            tuong_quan[cot] = self._tinh_tuong_quan(pm25, gia_tri_thoi_tiet)
 
         ket_qua_mua_tt: dict[str, object] = {
             "pm25_tb_khong_mua": round(tb_khong_mua, 2),
@@ -272,6 +330,7 @@ class BoPhanTichPM25:
             ThieuCotError: khi df thieu cac cot phan tich bat buoc.
         """
         np.random.seed(self.seed)
+        # Tính riêng theo mùa, theo thời tiết, sau đó ghép kết quả.
         kq_mua = self._phan_tich_theo_mua(df)
         kq_thoi_tiet = self._phan_tich_mua_va_thoi_tiet(df)
 
@@ -295,6 +354,25 @@ class BoPhanTichPM25:
             ),
         }
         dap_an.update(kq_thoi_tiet)
+        # Cac khoa ty_le_vuot_who_* cu la ty le ban ghi theo gio so voi 15,
+        # duoc giu de tuong thich va khong phai danh gia WHO theo 24 gio.
+        if {"location_id", "thoi_diem_gio"}.issubset(df.columns):
+            ngay = self.trung_binh_ngay(df)
+            du = ngay[ngay["du_24_gio"]]
+            vuot = du["pm25_tb_24h"] > self.nguong_who
+            ty_le_vuot = None
+            if len(du) > 0:
+                ty_le_vuot = round(float(vuot.mean() * 100), 2)
+            dap_an["who_24h"] = {
+                "don_vi": "ngay-tram",
+                "nguong_ug_m3": self.nguong_who,
+                "so_ngay_tram_du_24_gio": len(du),
+                "so_ngay_tram_thieu_gio": int((~ngay["du_24_gio"]).sum()),
+                "so_ngay_tram_tren_nguong": int(vuot.sum()),
+                "ty_le_ngay_tram_tren_nguong_pct": ty_le_vuot,
+            }
+        else:
+            dap_an["who_24h"] = None
         self._ket_qua.update(dap_an)
         nhat_ky.info("Hoan tat tra_loi_cau_hoi tren %d dong.", len(df))
         return dap_an
