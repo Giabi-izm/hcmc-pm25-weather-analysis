@@ -104,8 +104,24 @@ def test_lam_sach_bat_bien_va_khong_sua_dau_vao(df_mau: pd.DataFrame) -> None:
     assert "locality" not in kq1.columns
     for cot in ("nam", "thang", "gio", "mua", "vuot_who", "co_mua", "muc_mua"):
         assert cot in kq1.columns
-    # Sau khi loai trung (1), sai nguong (2), khac pm25 (1) -> con 6 dong (dong thieu value duoc dien mean vi len <= 10000)
-    assert len(kq1) == 6
+    # Loại 1 dòng thiếu, 2 sai ngưỡng, 1 khác PM2.5 và gộp 1 cặp cùng giờ.
+    assert len(kq1) == 5
+    assert kq1.iloc[0]["pm25"] == 13.0
+
+
+def test_gop_gio_tach_tram_cam_bien_va_loc_truoc_khi_tinh(df_mau: pd.DataFrame) -> None:
+    """Giá trị lỗi không kéo lệch trung bình hay làm mất phép đo hợp lệ."""
+    df = df_mau.iloc[[0] * 8].reset_index(drop=True)
+    df["value"] = ["650", "10", "30", None, "loi", "-1", "50", "70"]
+    df.loc[6, "sensor_id"] = 2
+    df.loc[7, "location_id"] = 102
+    bo = BoLamSachDuLieu(CAU_HINH_MAU)
+    kq = bo.thuc_hien(df).bang
+    assert kq.set_index(["location_id", "sensor_id"])["pm25"].to_dict() == {
+        (101, 1): 20, (101, 2): 50, (102, 1): 70,
+    }
+    assert kq["vuot_who"].all()
+    assert bo.thong_ke["ban_ghi_trung"] == 1
 
 
 def test_thong_ke_lam_sach_khop_tinh_tay(df_mau: pd.DataFrame) -> None:
