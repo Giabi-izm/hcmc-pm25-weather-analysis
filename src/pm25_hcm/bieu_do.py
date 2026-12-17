@@ -142,59 +142,57 @@ class BoVeBieuDo:
         self, df: pd.DataFrame, thu_muc: Path, kq: dict[str, object]
     ) -> Path:
         """Ve h3 PM2.5 trung binh theo muc mua va do tre 1-3 gio sau mua."""
-        tb_muc = df.groupby("muc_mua")[self.cot_pm25].mean()
-        nhan_muc = [m for m in ("khong_mua", "mua_nho", "mua_vua", "mua_to") if m in tb_muc.index]
-        nhan_muc = nhan_muc + [m for m in tb_muc.index if m not in nhan_muc]
-        gia_tri_muc = [float(tb_muc[m]) for m in nhan_muc]
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5), sharey=True)
 
-        tre = kq["pm25_tb_sau_mua_theo_gio"]
-        nhan_tre = ["Trong mua (0h)", "Sau 1h", "Sau 2h", "Sau 3h"]
-        gia_tri_tre = [float(kq["pm25_tb_co_mua"]), tre["tre_1h"], tre["tre_2h"], tre["tre_3h"]]
-
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
-        ax1.bar(nhan_muc, gia_tri_muc, color="tab:cyan", label="PM2.5 TB")
+        # Bên trái: mỗi cột là trung bình PM2.5 của một mức mưa.
+        theo_muc = df.groupby("muc_mua")[self.cot_pm25].mean()
+        theo_muc = theo_muc.rename({
+            "khong_mua": "Không mưa",
+            "mua_nhe": "Mưa nhẹ",
+            "mua_vua_to": "Mưa vừa và to",
+        })
+        ax1.bar(theo_muc.index, theo_muc, color="tab:cyan")
+        ax1.set_title("PM2.5 theo cường độ mưa")
+        ax1.set_ylabel("PM2.5 trung bình (µg/m³)")
         ax1.set_ylim(bottom=0)
-        ax1.set_title("PM2.5 theo cuong do mua")
-        ax1.set_xlabel("Muc mua")
-        ax1.set_ylabel("PM2.5 TB (ug/m3)")
-        ax1.legend()
 
-        ax2.plot(nhan_tre, gia_tri_tre, marker="o", color="tab:green", label="PM2.5 TB")
-        ax2.set_ylim(bottom=0)
-        ax2.set_title("PM2.5 sau mua 1-3 gio")
-        ax2.set_xlabel("Thoi diem")
-        ax2.set_ylabel("PM2.5 TB (ug/m3)")
-        ax2.legend()
+        # Bên phải: mốc 0 là giờ có mưa, kể cả khi mưa còn tiếp diễn.
+        tre = kq["pm25_tb_sau_mua_theo_gio"]
+        pm25 = [kq["pm25_tb_co_mua"], tre["tre_1h"], tre["tre_2h"], tre["tre_3h"]]
+        ax2.plot(["Giờ có mưa", "+1 giờ", "+2 giờ", "+3 giờ"], pm25, "o-", color="tab:green")
+        ax2.set_title("PM2.5 trong và sau giờ có mưa")
         return self._luu_hinh(fig, thu_muc / "h3_pm25_theo_cuong_do_mua_va_tre.png")
 
     def _ve_h4_chu_ky_gio_va_tuong_quan(
         self, df: pd.DataFrame, thu_muc: Path, kq: dict[str, object]
     ) -> Path:
-        """Ve h4 chu ky 24 gio theo mua va he so tuong quan voi thoi tiet."""
-        theo_gio = df.groupby(["mua", "gio"], as_index=False)[self.cot_pm25].mean()
-
+        """Ve PM2.5 theo gio cua tung mua va tuong quan voi thoi tiet."""
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
-        for ma, ten in (("mua_kho", "Mua kho"), ("mua_mua", "Mua mua")):
-            nhanh = theo_gio[theo_gio["mua"] == ma].sort_values("gio")
-            if not nhanh.empty:
-                ax1.plot(nhanh["gio"], nhanh[self.cot_pm25], marker=".", label=ten)
+
+        # Bên trái: mỗi mùa có một đường trung bình theo giờ trong ngày.
+        ten_mua = {"mua_kho": "Mùa khô", "mua_mua": "Mùa mưa"}
+        for mua, nhom in df.groupby("mua"):
+            theo_gio = nhom.groupby("gio")[self.cot_pm25].mean()
+            ax1.plot(theo_gio.index, theo_gio, marker=".", label=ten_mua.get(mua, mua))
+        ax1.set_title("PM2.5 theo giờ trong ngày")
+        ax1.set_xlabel("Giờ")
+        ax1.set_ylabel("PM2.5 trung bình (µg/m³)")
         ax1.set_ylim(bottom=0)
-        ax1.set_title("Chu ky PM2.5 theo 24 gio")
-        ax1.set_xlabel("Gio trong ngay")
-        ax1.set_ylabel("PM2.5 TB (ug/m3)")
         ax1.legend()
 
-        tuong_quan = kq["tuong_quan_thoi_tiet"]
-        nhan_bien = ["Nhiet do", "Do am", "Luong mua", "Toc do gio"]
-        cot_bien = ["temperature_2m", "relative_humidity_2m", "precipitation", "wind_speed_10m"]
-        he_so = [float(tuong_quan[c]) for c in cot_bien]
-
-        ax2.barh(nhan_bien, he_so, color="tab:purple", label="Tuong quan r")
-        ax2.axvline(0.0, color="black", linewidth=0.8)
-        ax2.set_xlim(-1.0, 1.0)
-        ax2.set_title("Tuong quan PM2.5 va thoi tiet")
-        ax2.set_xlabel("He so tuong quan (r)")
-        ax2.legend()
+        # Bên phải: ghép tên từng yếu tố với hệ số đã tính trong phan_tich.py.
+        r = kq["tuong_quan_thoi_tiet"]
+        he_so = {
+            "Nhiệt độ": r["temperature_2m"],
+            "Độ ẩm": r["relative_humidity_2m"],
+            "Lượng mưa": r["precipitation"],
+            "Tốc độ gió": r["wind_speed_10m"],
+        }
+        ax2.barh(he_so.keys(), he_so.values(), color="tab:purple")
+        ax2.axvline(0, color="black", linewidth=0.8)
+        ax2.set_xlim(-1, 1)
+        ax2.set_title("Tương quan giữa PM2.5 và thời tiết")
+        ax2.set_xlabel("Hệ số tương quan Pearson (r)")
         return self._luu_hinh(fig, thu_muc / "h4_tuong_quan_thoi_tiet_va_chu_ky_gio.png")
 
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
