@@ -9,19 +9,19 @@
 
 | Kiến thức bắt buộc trong học phần | Nguyễn Hoàng Minh Nhật | Lê Văn Đức | Nguyễn Tiến Phát |
 | :--- | :--- | :--- | :--- |
-| **Tệp Python phụ trách** | `tai_du_lieu.py`, `cau_hinh.py`, `lop_co_so.py`, `nap.py`, `__init__.py`, `1.0-khao-sat-ban-dau.ipynb` | `lam_sach.py`, `chay.py` | `phan_tich.py`, `bieu_do.py` |
+| **Tệp Python phụ trách** | `tai_du_lieu.py`, `cau_hinh.py`, `lop_co_so.py`, `nap.py`, `__init__.py`, `1.0-khao-sat-ban-dau.ipynb`, `bieu_do.py` (H1, H2) | `lam_sach.py`, `chay.py` | `phan_tich.py`, `bieu_do.py` (H3, H4 và phần dùng chung) |
 | **Hàm công khai (Mục 5.2)** | `nap_du_lieu` | `lam_sach`, `thong_ke_lam_sach` | `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do` |
-| **Thiết kế lớp OOP (Mục 5.1)** | `CauHinh`, `BoNapDuLieu(ABC)`, `BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon` | `TapDuLieuSach`, `BoLamSachDuLieu` | `BoPhanTichPM25`, `BoVeBieuDo` |
+| **Thiết kế lớp OOP (Mục 5.1)** | `CauHinh`, `BoNapDuLieu(ABC)`, `BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon`, `BoVeBieuDo` (H1, H2) | `TapDuLieuSach`, `BoLamSachDuLieu` | `BoPhanTichPM25`, `BoVeBieuDo` (H3, H4 và phần dùng chung) |
 | **Quan hệ OOP & Decorator** | Kế thừa `abc.ABC`, `@abstractmethod`, Quan hệ chứa, `@classmethod`, `@property`, `@staticmethod` | Quan hệ chứa (nhận `CauHinh`), `@property`, `@staticmethod` | Quan hệ chứa (nhận `CauHinh`), `@property`, `@staticmethod` |
 | **Phương thức đặc biệt (Dunder)** | `__repr__`, `__eq__` | `__len__`, `__getitem__`, `__eq__`, `__repr__` | `__repr__`, `__getitem__`, `__len__` |
 | **Ngoại lệ tự định nghĩa** | Định nghĩa cây `LoiDuAnError(Exception)` & phát `LoiCauHinhError`, `LoiNapDuLieuError`, `LoiGhepBangError` | Phát `DuLieuRongError`, `ThieuCotError` & bắt ngoại lệ tại `chay.py` | Phát `ThieuCotError`, `DuLieuRongError` |
 | **Thư viện `pandas` & `numpy`** | Đọc CSV/JSON, xử lý múi giờ, `merge` theo khoá, kiểm tra mảng khoá & khảo sát 4 khuyết tật bằng `numpy`/`pandas` | Làm sạch 4 khuyết tật, `regex`, `groupby` gộp trùng giờ, lọc ngưỡng vector hoá bằng `numpy` | Tính thống kê vector hoá bằng `numpy`, `groupby`, bảng chéo, cửa sổ trượt (`rolling`/`shift`), `matplotlib` |
 | **Kiểm thử `pytest` (Mục 5.5)** | `tests/test_nap.py` ($\ge 5$ hàm test) | `tests/test_lam_sach.py` ($\ge 5$ hàm test gồm làm sạch & CLI `chay.py` + tạo `tests/du_lieu_mau/`) | `tests/test_phan_tich.py`, `tests/test_bieu_do.py` ($\ge 6$ hàm test) |
-| **Tài liệu kỹ thuật & Đóng gói** | `data/raw/CACH_LAY_DU_LIEU.md`, `tai_lieu/tu_dien_du_lieu.md`; **chủ trì kiểm tra & đóng gói kho Git** | Xuất `ket_qua/`; **viết hoàn chỉnh `README.md` (8 mục)** | Xuất 4 biểu đồ `.png` (`ket_qua/hinh/`) & chỉ số phân tích |
+| **Tài liệu kỹ thuật & Đóng gói** | `data/raw/CACH_LAY_DU_LIEU.md`, `tai_lieu/tu_dien_du_lieu.md`; xuất H1, H2 và **chủ trì kiểm tra & đóng gói kho Git** | Xuất `ket_qua/`; **viết hoàn chỉnh `README.md` (8 mục)** | Xuất H3, H4 dưới dạng `.png` (`ket_qua/hinh/`) & chỉ số phân tích |
 
 ---
 
-## 1. Nguyễn Hoàng Minh Nhật — OOP Cấu hình, Nạp đa nguồn & Khảo sát dữ liệu thô
+## 1. Nguyễn Hoàng Minh Nhật — OOP Cấu hình, Nạp đa nguồn, Khảo sát dữ liệu thô và biểu đồ H1, H2
 
 ### Những việc cần làm
 1. **Lưu trữ dữ liệu ngoài, viết mã tải dữ liệu tự động (`tai_du_lieu.py`) & quản lý tệp gốc:**
@@ -44,6 +44,10 @@
 5. **Viết kiểm thử và đóng gói kho (`tests/test_nap.py`):**
    - Viết `tests/test_nap.py` ($\ge 5$ hàm test): Kiểm thử lớp `CauHinh`, `BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon` và hàm `nap_du_lieu` (cả ca thường lẫn ca biên `pytest.raises`).
    - **Chủ trì kiểm tra cấu trúc thư mục và đóng gói kho nộp cuối cùng**.
+6. **Tiếp quản biểu đồ H1 và H2 trong lớp `BoVeBieuDo` (`src/pm25_hcm/bieu_do.py`)**
+   - **H1 — Phân bố PM2.5 theo mùa**. Phụ trách `_ve_h1_phan_bo_theo_mua`, so sánh phân bố và trung vị PM2.5 giữa mùa khô và mùa mưa. Tệp xuất là `h1_phan_bo_pm25_theo_mua.png`.
+   - **H2 — Diễn biến theo tháng**. Phụ trách `_ve_h2_dien_bien_thang`, trình bày trung vị PM2.5, lượng mưa và tỷ lệ ngày–trạm có trung bình 24 giờ vượt ngưỡng WHO. Chỉ tính ngày–trạm đủ 24 giờ. Tệp xuất là `h2_dien_bien_thang_va_vuot_who.png`.
+   - Nhật tiếp quản hai biểu đồ do Phát xây dựng ban đầu, phụ trách chỉnh sửa, kiểm tra số liệu, nhãn trục, đơn vị và giải thích kết quả của H1, H2.
 
 ### Yêu cầu cần đạt được
 - **Đạt chuẩn OOP (Mục 5.1):** Có lớp trừu tượng `abc.ABC` + `@abstractmethod` với 2 lớp con cài đè; có quan hệ chứa trong `BoHopNhatNguon`; có `@classmethod`, `@staticmethod`, `@property`; cài đè `__repr__` và `__eq__` có sử dụng thực tế; phát đúng ngoại lệ kế thừa từ `Exception`.
@@ -94,7 +98,7 @@
 
 ---
 
-## 3. Nguyễn Tiến Phát — OOP Phân tích Vector hoá NumPy & Trực quan hoá dữ liệu
+## 3. Nguyễn Tiến Phát — OOP Phân tích Vector hoá NumPy & Trực quan hoá dữ liệu (H3, H4)
 
 ### Những việc cần làm
 1. **Thiết kế lớp OOP và lập trình phân tích số liệu (`src/pm25_hcm/phan_tich.py`):**
@@ -106,10 +110,8 @@
      - `tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame`
      - `tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]`
 2. **Thiết kế lớp OOP và lập trình trực quan hoá (`src/pm25_hcm/bieu_do.py`):**
-   - Lớp `BoVeBieuDo`: Nhận đối tượng `CauHinh` qua `__init__` (**quan hệ chứa — Composition**), có **`@property`**, **`@staticmethod`**, và cài đè **`__repr__`**, **`__len__`** (số biểu đồ đã kết xuất); dùng `matplotlib` vẽ và lưu 4 biểu đồ `.png` ($\ge 150\text{ dpi}$) vào `thu_muc_ra` (`ket_qua/hinh/`):
-     - `h1_phan_bo_pm25_theo_mua.png`: So sánh phân bố & trung vị $PM_{2.5}$ mùa khô vs mùa mưa kèm đường ngưỡng WHO.
-     - `h2_dien_bien_thang_va_vuot_who.png`: Diễn biến theo tháng của $PM_{2.5}$ trung vị, tỷ lệ % vượt ngưỡng WHO và lượng mưa (dùng cột từ Nguồn 2).
-     - `h3_pm25_theo_cuong_do_mua_va_tre.png`: Mức giảm $PM_{2.5}$ trung bình theo cường độ mưa và độ trễ 1–3 giờ sau mưa.
+   - Lớp `BoVeBieuDo`: Nhận đối tượng `CauHinh` qua `__init__` (**quan hệ chứa — Composition**), có **`@property`**, **`@staticmethod`**, và cài đè **`__repr__`**, **`__len__`** (số biểu đồ đã kết xuất); Phát duy trì phần dùng chung để xuất cả 4 hình và trực tiếp phụ trách 2 biểu đồ `.png` ($\ge 150\text{ dpi}$) vào `thu_muc_ra` (`ket_qua/hinh/`):
+     - `h3_pm25_theo_cuong_do_mua_va_tre.png`: Nồng độ $PM_{2.5}$ trung bình theo cường độ mưa và độ trễ 1–3 giờ sau mưa.
      - `h4_tuong_quan_thoi_tiet_va_chu_ky_gio.png`: Chu kỳ $PM_{2.5}$ theo 24 giờ trong ngày giữa hai mùa và tương quan với nhiệt độ, độ ẩm, lượng mưa, tốc độ gió.
    - Viết hàm công khai vỏ mỏng: `ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]`.
 3. **Viết kiểm thử (`tests/test_phan_tich.py`, `tests/test_bieu_do.py`):**
