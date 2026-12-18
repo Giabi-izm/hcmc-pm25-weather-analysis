@@ -172,4 +172,4 @@ def test_cau_hinh_yaml_du_an()-> None:
         if isinstance(noi_dung, dict):
             for khoa in noi_dung:
                 assert khoa not in da_thay, f"Khoa '{khoa}' bi trung o muc '{muc}'"
-            da_thay.add(khoa)
+                da_thay.add(khoa)
