@@ -20,6 +20,10 @@ class LoiNapDuLieuError(LoiDuAnError):
     """Ngoai le phat sinh khi tep hoac dinh dang du lieu tho khong hop le."""
 
 
+class LoiTaiDuLieuError(LoiDuAnError):
+    """Ngoai le phat sinh khi tai du lieu tho tu Kaggle, Google Drive hoac API."""
+
+
 class ThieuCotError(LoiDuAnError):
     """Ngoai le phat sinh khi bang du lieu thieu cot bat buoc."""
 

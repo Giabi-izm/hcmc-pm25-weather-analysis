@@ -1,6 +1,8 @@
-# Du lieu trung gian va ket qua dau ra (khong day len GitHub)
+# Du lieu trung gian va ket qua dau ra (giu data/raw/ tren Git theo yeu cau nop bai)
 data/interim/
 data/processed/
+data/raw_sample/
+data/raw/*_api.*
 ket_qua/
 
 # Moi truong ao va bo nho dem Python
