@@ -185,6 +185,26 @@ def test_tra_loi_cau_hoi_tai_lap_seed() -> None:
     assert lan_1 == lan_2
 
 
+def test_tre_dung_gio_qua_khoang_trong_va_tach_tram() -> None:
+    """Trạm 1 có mưa lúc 08h và chỉ có số đo tiếp theo lúc 11h."""
+    df = _tao_bang_mau().iloc[:3].copy()
+    df["thoi_diem_gio"] = ["2025-01-01 11:00", "2025-01-01 08:00", "2025-01-01 09:00"]
+    df["co_mua"] = [False, True, False]
+    assert tra_loi_cau_hoi(df)["pm25_tb_sau_mua_theo_gio"] == {
+        "tre_1h": None, "tre_2h": None, "tre_3h": 30.0,
+    }
+
+
+def test_truot_can_du_24_gio_lien_tuc() -> None:
+    """Một giờ bị lặp không bù cho giờ thiếu, cửa sổ có thể qua nửa đêm."""
+    gio = pd.date_range("2025-01-01 08:00", periods=26, freq="h", tz="Asia/Ho_Chi_Minh")
+    df = _tao_bang_mau().iloc[[0] * 26].reset_index(drop=True)
+    df["thoi_diem_gio"] = [gio[0], gio[0], *gio[2:]]
+    df["pm25"] = [200, 200] + [10] * 24
+    assert tra_loi_cau_hoi(df.iloc[:-1])["pm25_truot_24h_cao_nhat"] is None
+    assert tra_loi_cau_hoi(df)["pm25_truot_24h_cao_nhat"] == 10
+
+
 def test_tra_loi_cau_hoi_bang_rong() -> None:
     """Kiem tra ca bien bang rong phat ngoai le DuLieuRongError."""
     with pytest.raises(DuLieuRongError):
@@ -196,3 +216,56 @@ def test_tra_loi_cau_hoi_thieu_cot_thoi_tiet() -> None:
     df_thieu = _tao_bang_mau().drop(columns="precipitation")
     with pytest.raises(ThieuCotError):
         tra_loi_cau_hoi(df_thieu)
+
+
+def test_trung_binh_ngay_du_24_gio_va_nhieu_cam_bien() -> None:
+    """Moi gio co trong so nhu nhau, ca khi mot cam bien co nhieu ban ghi."""
+    gio = pd.date_range("2025-01-01", periods=24, freq="h", tz="Asia/Ho_Chi_Minh")
+    df = pd.DataFrame({"location_id": 1, "sensor_id": 1, "thoi_diem_gio": gio, "pm25": 10.0})
+    them = pd.DataFrame({"location_id": [1, 1], "sensor_id": [2, 2],
+                         "thoi_diem_gio": [gio[0], gio[0]], "pm25": [30.0, 30.0]})
+    df = pd.concat([df, them], ignore_index=True)
+    ngay = BoPhanTichPM25().trung_binh_ngay(df).iloc[0]
+    assert ngay["so_gio"] == 24
+    assert ngay["du_24_gio"]
+    assert ngay["pm25_tb_24h"] == pytest.approx((20 + 23 * 10) / 24)
+
+
+def test_trung_binh_ngay_thieu_gio_va_tach_tram() -> None:
+    gio = pd.date_range("2025-07-01", periods=24, freq="h", tz="Asia/Ho_Chi_Minh")
+    df = pd.DataFrame({"location_id": [1] * 24 + [2] * 23,
+                       "thoi_diem_gio": list(gio) + list(gio[:23]),
+                       "pm25": [20.0] * 24 + [5.0] * 23})
+    ngay = BoPhanTichPM25().trung_binh_ngay(df).set_index("location_id")
+    assert bool(ngay.loc[1, "du_24_gio"])
+    assert not bool(ngay.loc[2, "du_24_gio"])
+    assert ngay.loc[1, "pm25_tb_24h"] == 20
+    assert ngay.loc[2, "so_gio"] == 23
+    assert ngay.loc[1, "mua"] == "mua_mua"
+
+
+def test_ket_qua_who_24h_dem_ngay_du_va_thieu() -> None:
+    gio = pd.date_range("2025-01-01", periods=47, freq="h", tz="Asia/Ho_Chi_Minh")
+    df = pd.concat([_tao_bang_mau().iloc[[0]]] * 47, ignore_index=True)
+    df["thoi_diem_gio"] = gio
+    df["location_id"] = 1
+    df["pm25"] = 20.0
+    ket_qua = tra_loi_cau_hoi(df)["who_24h"]
+    assert ket_qua["so_ngay_tram_du_24_gio"] == 1
+    assert ket_qua["so_ngay_tram_thieu_gio"] == 1
+    assert ket_qua["so_ngay_tram_tren_nguong"] == 1
+    assert ket_qua["ty_le_ngay_tram_tren_nguong_pct"] == 100.0
+    assert ket_qua["ty_le_theo_mua_pct"] == {"mua_kho": 100.0, "mua_mua": None}
+
+
+def test_who_24h_theo_mua() -> None:
+    """Hai ngày mùa khô, một ngày mùa mưa và một ngày thiếu giờ."""
+    gio = pd.date_range("2025-04-29", periods=95, freq="h", tz="Asia/Ho_Chi_Minh")
+    df = pd.concat([_tao_bang_mau().iloc[[0]]] * len(gio), ignore_index=True)
+    df["thoi_diem_gio"] = gio
+    df["mua"] = ["mua_kho"] * 48 + ["mua_mua"] * 47
+    df["pm25"] = [20.0] * 24 + [15.0] * 24 + [10.0] * 24 + [30.0] * 23
+
+    kq = tra_loi_cau_hoi(df, {"nguong_who": 15})["who_24h"]
+    assert kq["ty_le_theo_mua_pct"] == {"mua_kho": 50.0, "mua_mua": 0.0}
+    assert kq["ty_le_ngay_tram_tren_nguong_pct"] == 33.33
