@@ -220,10 +220,16 @@ class BoPhanTichPM25:
 
         ngay = self.trung_binh_ngay(df)
         du_gio = ngay[ngay["du_24_gio"]]
-        so_vuot = int((du_gio["pm25_tb_24h"] > self.nguong_who).sum())
+        vuot = du_gio["pm25_tb_24h"] > self.nguong_who
+        so_vuot = int(vuot.sum())
         ty_le = None
         if len(du_gio) > 0:
             ty_le = round(so_vuot / len(du_gio) * 100, 2)
+
+        # Trung bình của các giá trị True/False là tỷ lệ ngày–trạm vượt ngưỡng.
+        ty_le_theo_mua = {"mua_kho": None, "mua_mua": None}
+        for mua, nhom in vuot.groupby(du_gio["mua"]):
+            ty_le_theo_mua[mua] = round(float(nhom.mean()) * 100, 2)
 
         return {
             "don_vi": "ngay-tram",
@@ -232,6 +238,7 @@ class BoPhanTichPM25:
             "so_ngay_tram_thieu_gio": len(ngay) - len(du_gio),
             "so_ngay_tram_tren_nguong": so_vuot,
             "ty_le_ngay_tram_tren_nguong_pct": ty_le,
+            "ty_le_theo_mua_pct": ty_le_theo_mua,
         }
 
     @staticmethod
