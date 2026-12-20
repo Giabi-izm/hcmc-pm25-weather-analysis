@@ -35,5 +35,5 @@ def test_phan_tich_dung_cau_hinh_tuy_chinh(tmp_path: Path) -> None:
     tom_tat = json.loads((tmp_path / "tom_tat.json").read_text(encoding="utf-8"))
     ket_qua = tom_tat["ket_qua"]
     assert bang.loc[0, "trung_binh"] == ket_qua["trung_vi_chung"] == 20
-    assert ket_qua["who_24h"]["nguong_ug_m3"] == 25
-    assert ket_qua["who_24h"]["ty_le_ngay_tram_tren_nguong_pct"] == 0
+    assert ket_qua["who_24h_nguong_ug_m3"] == 25
+    assert ket_qua["who_24h_ty_le_ngay_tram_tren_nguong_pct"] == 0

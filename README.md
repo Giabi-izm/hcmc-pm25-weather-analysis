@@ -2,7 +2,7 @@
 
 Dự án ghép số đo PM2.5 từ OpenAQ với dữ liệu thời tiết theo giờ của Open-Meteo. Với hai tệp dữ liệu đi kèm, quy trình tạo **22.907 bản ghi sạch từ 14 trạm**, có thời điểm đo từ **01/01/2024 đến 30/11/2026** theo giờ TP.HCM.
 
-## 1. Câu hỏi phân tích
+## Cau hoi phan tich
 
 - Trung vị PM2.5 và tỷ lệ bản ghi trên 15 µg/m³ khác nhau thế nào giữa mùa khô (tháng 12 đến tháng 4) và mùa mưa (tháng 5 đến tháng 11)?
 - Trong các ngày có đủ 24 giờ đo tại một trạm, bao nhiêu phần trăm có PM2.5 trung bình ngày trên 15 µg/m³?
@@ -10,16 +10,18 @@ Dự án ghép số đo PM2.5 từ OpenAQ với dữ liệu thời tiết theo g
 
 Mức tham chiếu 15 µg/m³ của WHO áp dụng cho **trung bình 24 giờ**. Để tính chỉ số `who_24h`, dự án lấy trung bình các phép đo của mỗi cảm biến trong giờ, rồi lấy trung bình giữa các cảm biến cùng trạm. Mỗi giờ có trọng số bằng nhau khi tính trung bình ngày lịch địa phương. Tỷ lệ ngày–trạm vượt mức là thống kê mô tả trên những ngày đủ dữ liệu. [Hướng dẫn chất lượng không khí của WHO](https://www.who.int/teams/environment-climate-change-and-health/air-quality-and-health/health-impacts/types-of-pollutants)
 
-## 2. Nguồn dữ liệu
+## Nguon du lieu
 
 | Nguồn | Tệp trong kho | Dữ liệu sử dụng |
 | --- | --- | --- |
 | OpenAQ v3 | `data/raw/hcmc_openaq_raw.csv` | Mã trạm, mã cảm biến, thời điểm đo, thông số, giá trị và đơn vị đo. |
 | Open-Meteo Archive | `data/raw/weather_hcm.json` | Nhiệt độ, độ ẩm tương đối, lượng mưa và tốc độ gió theo giờ. |
 
+Sensor.Community Archive bổ sung số đo PM2.5 tại TP.HCM trong nửa đầu năm 2024. [Hướng dẫn lấy dữ liệu](data/raw/CACH_LAY_DU_LIEU.md)
+
 Bộ nạp quy đổi thời điểm về `Asia/Ho_Chi_Minh` (UTC+7) và ghép hai nguồn theo `thoi_diem_gio`. Nhiều bản ghi quan trắc trong cùng giờ có thể dùng chung một bản ghi thời tiết.
 
-## 3. Cách chạy
+## Cach chay
 
 Mở terminal tại thư mục chứa `chay.py`. Tạo và kích hoạt môi trường ảo bằng lệnh phù hợp với hệ điều hành.
 
@@ -52,11 +54,13 @@ Chạy bộ kiểm thử từ thư mục gốc:
 python -m pytest -q
 ```
 
-## 4. Cấu trúc dự án
+## Cau truc thu muc
 
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `chay.py`, `cau_hinh.yaml` | Lệnh chạy và cấu hình đường dẫn, ngưỡng lọc, ngưỡng mưa, mùa và đơn vị. |
+| `tai_du_lieu.py` | Tải bộ dữ liệu thô. |
+| `tai_lieu/` | Báo cáo, slide và từ điển dữ liệu. |
 | `src/pm25_hcm/` | Các mô-đun cấu hình, nạp, làm sạch, phân tích và vẽ biểu đồ. |
 | `data/raw/` | Hai tệp đầu vào dùng để tái tạo kết quả. |
 | `data/interim/du_lieu_hop_nhat.csv` | Bảng quan trắc đã ghép với thời tiết. |
@@ -69,7 +73,7 @@ python -m pytest -q
 
 Các thư mục `data/interim/`, `data/processed/` và `ket_qua/` được tạo khi chạy và đã được khai báo trong `.gitignore`.
 
-## 5. Danh sách lớp
+## Danh sach lop
 
 | Mô-đun trong `src/pm25_hcm/` | Lớp | Trách nhiệm |
 | --- | --- | --- |
@@ -80,7 +84,7 @@ Các thư mục `data/interim/`, `data/processed/` và `ket_qua/` được tạo
 | `phan_tich.py` | `BoPhanTichPM25` | Tổng hợp theo nhóm, tính trung bình ngày–trạm, độ trễ và tương quan. |
 | `bieu_do.py` | `BoVeBieuDo` | Vẽ và xuất các hình H1–H4. |
 
-## 6. Quyết định làm sạch dữ liệu
+## Quyet dinh lam sach du lieu
 
 | Trường hợp | Cách xử lý và lý do |
 | --- | --- |
@@ -92,11 +96,11 @@ Các thư mục `data/interim/`, `data/processed/` và `ket_qua/` được tạo
 
 Từ lượng mưa theo giờ, dự án phân nhóm **không mưa** (dưới 0,1 mm), **mưa nhẹ** (từ 0,1 đến dưới 2,5 mm) và **mưa vừa và to** (từ 2,5 mm).
 
-## 7. Kết quả chính
+## Ket qua chinh
 
 Các số dưới đây được tái tạo bằng `--giai-doan tat-ca` với cấu hình mặc định. Tệp `ket_qua/tom_tat.json` chứa 13 khóa cấp ngoài cùng theo Mục 5.4. Các chỉ số phân tích nằm trong `ket_qua`. Trường `hinh` liệt kê các hình được tạo trong lần chạy. Bước làm sạch lưu số dòng đầu vào và thống kê cạnh bảng sạch trong tệp `.thong_ke.json`. Nếu chạy riêng `phan-tich` với CSV thiếu tệp thống kê đi kèm, hai trường tương ứng có giá trị `null`.
 
-Trong `ket_qua`, các khóa `ty_le_vuot_who_pct`, `ty_le_vuot_who_mua_kho_pct` và `ty_le_vuot_who_mua_mua_pct` dùng từng bản ghi theo giờ làm mẫu số, tương ứng với cờ `vuot_who` trong bảng sạch. Nhóm chỉ số `who_24h` dùng ngày–trạm đủ 24 giờ làm mẫu số.
+Trong `ket_qua`, các khóa `ty_le_vuot_who_pct`, `ty_le_vuot_who_mua_kho_pct` và `ty_le_vuot_who_mua_mua_pct` dùng từng bản ghi theo giờ làm mẫu số, tương ứng với cờ `vuot_who` trong bảng sạch. Các khóa tiền tố `who_24h_` dùng ngày–trạm đủ 24 giờ làm mẫu số.
 
 | Phạm vi | Trung vị PM2.5 (µg/m³) | Tỷ lệ bản ghi theo giờ trên 15 µg/m³ |
 | --- | ---: | ---: |
@@ -117,6 +121,6 @@ Trong `ket_qua`, các khóa `ty_le_vuot_who_pct`, `ty_le_vuot_who_mua_kho_pct` v
 | H3 | PM2.5 trung bình theo ba mức mưa và sau giờ có mưa 1–3 giờ. |
 | H4 | Chu kỳ PM2.5 trong ngày theo mùa và tương quan Pearson với nhiệt độ, độ ẩm, lượng mưa, tốc độ gió. |
 
-## 8. Môi trường
+## Moi truong
 
 Quy trình và bộ kiểm thử đã chạy trên Linux với Python 3.12.3. Môi trường Windows được nhóm ghi nhận là Windows 11, PowerShell và Python 3.13.7. Các thư viện chính gồm pandas, NumPy, Matplotlib, PyYAML và pytest. Phiên bản phụ thuộc được khai báo trong [requirements.txt](requirements.txt).

@@ -1,5 +1,13 @@
 # PHÂN CÔNG CÔNG VIỆC (3 THÀNH VIÊN)
 
+## Bảng phân công tổng hợp
+
+| MSSV | Họ tên | Mô-đun & lớp phụ trách | Số commit |
+| :--- | :--- | :--- | :---: |
+| 24280090 | Nguyễn Hoàng Minh Nhật | `cau_hinh.py` (`CauHinh`), `lop_co_so.py` (`BoNapDuLieu`, cây `LoiDuAnError`), `nap.py` (`BoNapOpenAQ`, `BoNapThoiTiet`, `BoHopNhatNguon`), `__init__.py`, `tai_du_lieu.py`, `scripts/tai_du_lieu_api.py`, `1.0-khao-sat-ban-dau.ipynb`, `tu_dien_du_lieu.md`, `test_cau_hinh.py`, `test_nap.py` | 14 |
+| 24280010 | Lê Văn Đức | `lam_sach.py` (`TapDuLieuSach`, `BoLamSachDuLieu`), `chay.py`, `test_lam_sach.py`, `README.md`, `BAO_CAO.pdf`, `SLIDE.pdf` | 17 |
+| 24280093 | Nguyễn Tiến Phát | `phan_tich.py` (`BoPhanTichPM25`), `bieu_do.py` (`BoVeBieuDo`), `test_phan_tich.py`, `test_bieu_do.py`, `test_chay.py`, đóng gói kho Git | 42 |
+
 **Đề tài:** Tác động của mùa mưa và thời tiết đến nồng độ bụi mịn PM2.5 tại TP.HCM (2024–2026)
 **Nguyên tắc phân công:** Cả 3 thành viên đều trực tiếp lập trình Python, đều thiết kế lớp hướng đối tượng (OOP), đều xử lý dữ liệu với `pandas` & `numpy` và đều tự viết kiểm thử `pytest` cho mô-đun của mình.
 

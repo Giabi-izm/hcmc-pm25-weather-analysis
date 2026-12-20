@@ -25,6 +25,20 @@ from pm25_hcm.phan_tich import BoPhanTichPM25
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
 
+def _lam_phang_ket_qua(
+    du_lieu: dict[str, object], tien_to: str = ""
+) -> dict[str, object]:
+    """Ghép tên các khóa lồng nhau khi xuất kết quả phân tích ra JSON."""
+    phang: dict[str, object] = {}
+    for khoa, gia_tri in du_lieu.items():
+        ten = f"{tien_to}_{khoa}" if tien_to else khoa
+        if isinstance(gia_tri, dict):
+            phang.update(_lam_phang_ket_qua(gia_tri, ten))
+        else:
+            phang[ten] = gia_tri
+    return phang
+
+
 def thiet_lap_logger(duong_dan_log: Path) -> logging.Logger:
     """Thiet lap logger ghi nhat ky vao tep ket_qua/nhat_ky.log.
 
@@ -279,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
                 "so_dong_tho": thong_ke.get("so_dong_tho"),
                 "so_dong_sach": len(df_sach),
                 "thong_ke_lam_sach": thong_ke.get("thong_ke_lam_sach"),
-                "ket_qua": ket_qua,
+                "ket_qua": _lam_phang_ket_qua(ket_qua),
                 "hinh": [str(tep) for tep in hinh],
                 "bang": [str(thu_muc_bang / "tong_hop_theo_mua.csv")],
                 "seed": du_an["seed"],
