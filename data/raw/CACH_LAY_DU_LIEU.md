@@ -1,6 +1,6 @@
 # Cách lấy dữ liệu thô (`data/raw/`)
 
-Thư mục này không đẩy tệp dữ liệu lớn lên GitHub để giữ kho nhẹ. Trước khi chạy phân tích, hãy tải dữ liệu về đúng thư mục `data/raw/` bằng một trong các cách sau.
+Dữ liệu thô đã được đặt sẵn trong thư mục `data/raw/` trên Git theo yêu cầu nộp bài. Nếu cần tải lại bản gốc hoặc thu thập mới từ API, hãy thực hiện theo một trong các cách sau.
 
 ## 1. Tải tự động bằng lệnh (Khuyên dùng)
 

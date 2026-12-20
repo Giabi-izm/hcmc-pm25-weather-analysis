@@ -340,23 +340,3 @@ def nap_du_lieu(duong_dan: str|Path)->pd.DataFrame:
     bo_hop_nhat = BoHopNhatNguon(cau_hinh,bo_nap_oaq,bo_nap_tt)
     df_ghep = bo_hop_nhat.hop_nhat()
     return df_ghep
-
-
-
-# if __name__ == "__main__":
-#         cau_hinh = CauHinh.tu_tep()
-# #     # bo_nap = BoNapOpenAQ(cau_hinh.lay_duong_dan("tep_openaq_tho"), cau_hinh)
-# #     # df_openaq = bo_nap.nap()
-# #     # print(df_openaq.shape)
-# #     # print(df_openaq[["location_id", "parameter_name", "value", "thoi_diem_gio"]].head())
-# #     bo_nap_tt = BoNapThoiTiet(cau_hinh.lay_duong_dan("tep_thoi_tiet_tho"), cau_hinh)
-# #     df_thoi_tiet = bo_nap_tt.nap()
-# #     print(df_thoi_tiet.shape)
-# #     print(df_thoi_tiet.head())
-#         bo_nap_oaq = BoNapOpenAQ(cau_hinh.lay_duong_dan("tep_openaq_tho"),cau_hinh)
-#         bo_nap_tt = BoNapThoiTiet(cau_hinh.lay_duong_dan("tep_thoi_tiet_tho"),cau_hinh)
-#         bo_hop_nhat = BoHopNhatNguon(cau_hinh,bo_nap_oaq,bo_nap_tt)
-#         df_ghep = bo_hop_nhat.hop_nhat()
-#         print(df_ghep.shape)
-#         print(df_ghep.tail())
-    
