@@ -64,6 +64,50 @@ Nếu PowerShell báo lỗi ở bước kích hoạt, dùng các lệnh dưới 
 
 ## Cau truc thu muc
 
+```text
+pm25_hcm/
+├── data/
+│   ├── raw/
+│   │   ├── CACH_LAY_DU_LIEU.md
+│   │   ├── hcmc_openaq_raw.csv
+│   │   └── weather_hcm.json
+│   ├── interim/
+│   └── processed/
+├── ket_qua/
+│   ├── bang/
+│   ├── hinh/
+│   ├── nhat_ky.log
+│   └── tom_tat.json
+├── notebooks/
+│   ├── 1.0-khao-sat-ban-dau.ipynb
+│   └── test_cac_phuong_thuc_lam_sach.ipynb
+├── scripts/
+│   └── tai_du_lieu_api.py
+├── src/
+│   └── pm25_hcm/
+│       ├── __init__.py
+│       ├── cau_hinh.py
+│       ├── lop_co_so.py
+│       ├── nap.py
+│       ├── lam_sach.py
+│       ├── phan_tich.py
+│       └── bieu_do.py
+├── tai_lieu/
+│   ├── BAO_CAO.pdf
+│   ├── SLIDE.pdf
+│   └── tu_dien_du_lieu.md
+├── tests/
+│   ├── du_lieu_mau/
+│   ├── conftest.py
+│   └── test_*.py
+├── cau_hinh.yaml
+├── chay.py
+├── PHAN_CONG.md
+├── README.md
+├── requirements.txt
+└── tai_du_lieu.py
+```
+
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `chay.py`, `cau_hinh.yaml` | Lệnh chạy và cấu hình đường dẫn, ngưỡng lọc, ngưỡng mưa, mùa và đơn vị. |
