@@ -79,8 +79,7 @@ pm25_hcm/
 │   ├── nhat_ky.log
 │   └── tom_tat.json
 ├── notebooks/
-│   ├── 1.0-khao-sat-ban-dau.ipynb
-│   └── test_cac_phuong_thuc_lam_sach.ipynb
+│   └── 1.0-khao-sat-ban-dau.ipynb
 ├── scripts/
 │   └── tai_du_lieu_api.py
 ├── src/
