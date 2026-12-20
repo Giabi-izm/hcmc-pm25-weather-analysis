@@ -23,19 +23,23 @@ Bộ nạp quy đổi thời điểm về `Asia/Ho_Chi_Minh` (UTC+7) và ghép h
 
 ## Cach chay
 
-Mở terminal tại thư mục chứa `chay.py`. Tạo và kích hoạt môi trường ảo bằng lệnh phù hợp với hệ điều hành.
+**Yêu cầu Python 3.12 trở lên** vì NumPy 2.5.5 yêu cầu tối thiểu Python 3.12. Dự án đã được kiểm thử với Python 3.12.3, cũng là phiên bản ghi trong `.python-version`.
+
+Mở terminal tại thư mục chứa `chay.py`. Các lệnh dưới đây dùng Python 3.12. Nếu đã cài Python 3.13, thay `python3.12` bằng `python3.13` trên Linux/macOS hoặc `py -3.12` bằng `py -3.13` trên Windows.
 
 **Linux / WSL / macOS**
 
 ```bash
-python3 -m venv .venv
+python3.12 --version
+python3.12 -m venv .venv
 source .venv/bin/activate
 ```
 
 **Windows PowerShell**
 
 ```powershell
-python -m venv .venv
+py -3.12 --version
+py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
