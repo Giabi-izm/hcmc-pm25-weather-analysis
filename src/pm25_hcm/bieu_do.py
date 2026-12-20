@@ -83,7 +83,7 @@ class BoVeBieuDo:
     def _ve_h1_phan_bo_theo_mua(self, df: pd.DataFrame, thu_muc: Path) -> Path:
         """Ve h1 so sanh phan bo PM2.5 giua mua kho va mua mua."""
         fig, ax = plt.subplots(figsize=(8, 5))
-        nhan_mua = {"mua_kho": "Mua kho (T12-T4)", "mua_mua": "Mua mua (T5-T11)"}
+        nhan_mua = {"mua_kho": "Mùa khô (T12–T4)", "mua_mua": "Mùa mưa (T5–T11)"}
         du_lieu, nhan = [], []
         for ma in ("mua_kho", "mua_mua"):
             vals = df.loc[df["mua"] == ma, self.cot_pm25].dropna().values
@@ -95,9 +95,9 @@ class BoVeBieuDo:
         ax.set_xticks(range(1, len(nhan) + 1))
         ax.set_xticklabels(nhan)
         ax.set_ylim(bottom=0)
-        ax.set_title("Phan bo PM2.5 giua mua kho va mua mua")
-        ax.set_xlabel("Mua trong nam")
-        ax.set_ylabel("Nong do PM2.5 (ug/m3)")
+        ax.set_title("Phân bố PM2.5 giữa mùa khô và mùa mưa (ẩn điểm ngoại lai)")
+        ax.set_xlabel("Mùa trong năm")
+        ax.set_ylabel("Nồng độ PM2.5 (µg/m³)")
         return self._luu_hinh(fig, thu_muc / "h1_phan_bo_pm25_theo_mua.png")
 
     def _ve_h2_dien_bien_thang(self, df: pd.DataFrame, thu_muc: Path) -> Path:
@@ -118,22 +118,22 @@ class BoVeBieuDo:
         theo_ngay["vuot_pct"] = theo_ngay["vuot"] * 100
 
         fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(9, 8), sharex=True)
-        ax1.plot(thang_df["thang"], thang_df["pm25_tv"], marker="o", label="PM2.5 trung vi")
+        ax1.plot(thang_df["thang"], thang_df["pm25_tv"], marker="o", label="PM2.5 trung vị")
         ax1.set_ylim(bottom=0)
-        ax1.set_ylabel("PM2.5 (ug/m3)")
-        ax1.set_title("PM2.5, ngay-tram tren muc 24h va luong mua theo thang")
+        ax1.set_ylabel("PM2.5 (µg/m³)")
+        ax1.set_title("PM2.5, tỷ lệ ngày–trạm vượt ngưỡng WHO và lượng mưa theo tháng")
         ax1.legend()
 
         ax2.bar(theo_ngay["thang"], theo_ngay["vuot_pct"], color="tab:red",
-                label=f"TB 24h > {self.nguong_who:g} ug/m3")
-        ax2.set_ylim(0, 100)
-        ax2.set_ylabel("Ngay-tram (%)")
+                label=f"PM2.5 trung bình 24 giờ > {self.nguong_who:g} µg/m³")
+        ax2.set_ylim(0, 108)
+        ax2.set_ylabel("Ngày–trạm vượt ngưỡng (%)")
         ax2.legend()
 
-        ax3.bar(thang_df["thang"], thang_df["mua_tb"], color="tab:blue", label="Luong mua TB")
+        ax3.bar(thang_df["thang"], thang_df["mua_tb"], color="tab:blue", label="Lượng mưa trung bình")
         ax3.set_ylim(bottom=0)
-        ax3.set_xlabel("Thang")
-        ax3.set_ylabel("Luong mua (mm/gio)")
+        ax3.set_xlabel("Tháng")
+        ax3.set_ylabel("Lượng mưa (mm/giờ)")
         ax3.set_xticks(thang_df["thang"])
         ax3.legend()
         return self._luu_hinh(fig, thu_muc / "h2_dien_bien_thang_va_vuot_who.png")
