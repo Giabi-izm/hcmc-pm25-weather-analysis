@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import platform
 import sys
 from pathlib import Path
+from time import perf_counter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
@@ -122,6 +124,11 @@ def chay_lam_sach(
     duong_dan_ra.parent.mkdir(parents=True, exist_ok=True)
     df_sach.to_csv(duong_dan_ra, index=False, encoding="utf-8-sig")
 
+    # Lưu cùng bảng sạch để bước phan-tich có thể chạy ở lần gọi CLI khác.
+    duong_dan_ra.with_suffix(".thong_ke.json").write_text(
+        json.dumps({"so_dong_tho": so_dong_vao, "thong_ke_lam_sach": bo_lam_sach.thong_ke}),
+        encoding="utf-8",
+    )
     so_dong_ra = len(df_sach)
     logger.info(
         "Giai doan lam-sach: vao=%d, ra=%d, loai=%d, thong_ke=%s",
@@ -136,49 +143,19 @@ def chay_lam_sach(
 
 def chay_phan_tich(
     cau_hinh: CauHinh,
-    duong_dan_vao: Path,
     thu_muc_bang: Path,
-    duong_dan_tom_tat: Path,
-    logger: logging.Logger,
-    df_sach: pd.DataFrame | None = None,
+    df_sach: pd.DataFrame,
 ) -> dict[str, object]:
-    """Chay giai doan phan tich, xuat bang CSV va tep tom_tat.json.
-
-    Tham so:
-        cau_hinh: doi tuong CauHinh cua du an.
-        duong_dan_vao: duong dan tep du_lieu_sach.csv.
-        thu_muc_bang: thu muc luu cac bang thong ke CSV.
-        duong_dan_tom_tat: duong dan luu tep tom_tat.json.
-        logger: doi tuong ghi nhat ky.
-        df_sach: DataFrame sach tuy chon (neu da co san tu buoc lam sach).
-
-    Tra ve:
-        Tu dien tom tat ket qua tra loi cau hoi nghien cuu.
-
-    Ngoai le:
-        FileNotFoundError: khi khong tim thay tep du lieu sach.
-    """
-    if df_sach is None:
-        if not duong_dan_vao.exists():
-            raise FileNotFoundError(f"Khong tim thay tep du lieu sach: {duong_dan_vao}")
-        df_sach = pd.read_csv(duong_dan_vao, encoding="utf-8-sig")
-
+    """Xuất bảng tổng hợp theo mùa và trả về các chỉ số phân tích."""
     thu_muc_bang.mkdir(parents=True, exist_ok=True)
-    duong_dan_tom_tat.parent.mkdir(parents=True, exist_ok=True)
 
     bo_phan_tich = BoPhanTichPM25(cau_hinh)
     ket_qua_tong_hop = bo_phan_tich.tong_hop(df_sach, ["mua"])
     ket_qua_tong_hop.to_csv(thu_muc_bang / "tong_hop_theo_mua.csv", index=False, encoding="utf-8-sig")
 
-    tom_tat = bo_phan_tich.tra_loi_cau_hoi(df_sach)
-    duong_dan_tom_tat.write_text(
-        json.dumps(tom_tat, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-    logger.info("Giai doan phan-tich: xuat bang va %s (%d dong)", duong_dan_tom_tat, len(df_sach))
+    ket_qua = bo_phan_tich.tra_loi_cau_hoi(df_sach)
     print("[xong] phan-tich")
-    return tom_tat
+    return ket_qua
 
 
 def chay_bieu_do(
@@ -249,13 +226,15 @@ def main(argv: list[str] | None = None) -> int:
     Tra ve:
         Ma thoat 0 neu thanh cong, 1 neu co loi.
     """
+    bat_dau = perf_counter()
     parser = tao_parser()
     args = parser.parse_args(argv)
     logger = thiet_lap_logger(Path("ket_qua/nhat_ky.log"))
 
     try:
         cau_hinh = CauHinh.tu_tep(args.cau_hinh)
-        duong_dan = _lay_dict_cau_hinh(cau_hinh).get("duong_dan", {})
+        cfg = _lay_dict_cau_hinh(cau_hinh)
+        duong_dan = cfg["duong_dan"]
         tep_hop_nhat = Path(duong_dan.get("du_lieu_hop_nhat", "data/interim/du_lieu_hop_nhat.csv"))
         tep_sach = Path(duong_dan.get("tep_du_lieu_sach", "data/processed/du_lieu_sach.csv"))
         thu_muc_bang = Path(duong_dan.get("thu_muc_bang", "ket_qua/bang"))
@@ -271,11 +250,48 @@ def main(argv: list[str] | None = None) -> int:
         if args.giai_doan in ("lam-sach", "tat-ca"):
             df_sach = chay_lam_sach(cau_hinh, tep_hop_nhat, tep_sach, logger, df_vao=df_hop_nhat)
 
+        ket_qua = None
+        hinh = []
         if args.giai_doan in ("phan-tich", "tat-ca"):
-            chay_phan_tich(cau_hinh, tep_sach, thu_muc_bang, tep_tom_tat, logger, df_sach=df_sach)
+            if df_sach is None:
+                df_sach = pd.read_csv(tep_sach, encoding="utf-8-sig")
+            ket_qua = chay_phan_tich(cau_hinh, thu_muc_bang, df_sach)
 
         if args.giai_doan in ("bieu-do", "tat-ca"):
-            chay_bieu_do(cau_hinh, tep_sach, thu_muc_hinh, logger, df_sach=df_sach)
+            hinh = chay_bieu_do(cau_hinh, tep_sach, thu_muc_hinh, logger, df_sach=df_sach)
+
+        if ket_qua is not None:
+            tep_thong_ke = tep_sach.with_suffix(".thong_ke.json")
+            thong_ke = {}
+            if tep_thong_ke.exists():
+                thong_ke = json.loads(tep_thong_ke.read_text(encoding="utf-8"))
+            du_an = cfg["du_an"]
+            tom_tat = {
+                "nhom": du_an.get("nhom", du_an.get("ten")),
+                "thanh_vien": du_an.get("thanh_vien", []),
+                "cau_hoi": du_an.get("cau_hoi"),
+                "nguon_du_lieu": [
+                    {"ten": "OpenAQ v3", "loai": "CSV",
+                     "duong_dan": duong_dan.get("tep_openaq_tho", "data/raw/hcmc_openaq_raw.csv")},
+                    {"ten": "Open-Meteo Archive", "loai": "JSON",
+                     "duong_dan": duong_dan.get("tep_thoi_tiet_tho", "data/raw/weather_hcm.json")},
+                ],
+                "so_dong_tho": thong_ke.get("so_dong_tho"),
+                "so_dong_sach": len(df_sach),
+                "thong_ke_lam_sach": thong_ke.get("thong_ke_lam_sach"),
+                "ket_qua": ket_qua,
+                "hinh": [str(tep) for tep in hinh],
+                "bang": [str(thu_muc_bang / "tong_hop_theo_mua.csv")],
+                "seed": du_an["seed"],
+                "phien_ban_python": platform.python_version(),
+                "thoi_gian_chay_giay": round(perf_counter() - bat_dau, 3),
+            }
+            tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
+            tep_tom_tat.write_text(
+                json.dumps(tom_tat, ensure_ascii=False, indent=2, allow_nan=False),
+                encoding="utf-8",
+            )
+            logger.info("Đã xuất báo cáo %s", tep_tom_tat)
 
         return 0
     except (LoiDuAnError, FileNotFoundError, ValueError, KeyError) as loi:
