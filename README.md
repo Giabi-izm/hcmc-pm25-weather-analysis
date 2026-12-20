@@ -23,40 +23,44 @@ Bộ nạp quy đổi thời điểm về `Asia/Ho_Chi_Minh` (UTC+7) và ghép h
 
 ## Cach chay
 
-**Yêu cầu Python 3.12 trở lên** vì NumPy 2.5.5 yêu cầu tối thiểu Python 3.12. Dự án đã được kiểm thử với Python 3.12.3, cũng là phiên bản ghi trong `.python-version`.
+**Dùng Python 3.10, 3.11, 3.12 hoặc 3.13.** Khi cài từ `requirements.txt`, pip tự chọn bộ phiên bản thư viện tương ứng. Tệp `.python-version` chọn Python 3.12.3 làm mặc định.
 
-Mở terminal tại thư mục chứa `chay.py`. Các lệnh dưới đây dùng Python 3.12. Nếu đã cài Python 3.13, thay `python3.12` bằng `python3.13` trên Linux/macOS hoặc `py -3.12` bằng `py -3.13` trên Windows.
+Mở thư mục dự án chứa cả `chay.py` và `requirements.txt`, rồi mở terminal ngay trong thư mục đó.
 
 **Linux / WSL / macOS**
+
+Ví dụ dưới đây dùng Python 3.12. Thay `python3.12` bằng lệnh cho phiên bản đã cài nếu cần.
 
 ```bash
 python3.12 --version
 python3.12 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+python -m pytest -q
 ```
 
 **Windows PowerShell**
 
+Kiểm tra `python --version` trước khi tạo môi trường. Nếu Windows chỉ nhận lệnh `py`, dùng `py --version` rồi `py -m venv .venv`. Nếu máy có nhiều phiên bản, có thể chọn một bản đã cài, ví dụ `py -3.13 -m venv .venv`.
+
 ```powershell
-py -3.12 --version
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv/Scripts/activate
+pip install -r requirements.txt
+python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+python -m pytest -q
 ```
 
-Sau khi kích hoạt, cài thư viện và chạy cả bốn giai đoạn. Quy trình đọc hai tệp có sẵn trong `data/raw/` và chạy ngoại tuyến sau khi cài thư viện.
+Nếu PowerShell báo lỗi ở bước kích hoạt, dùng các lệnh dưới đây ngay sau khi tạo được `.venv`. Các lệnh này gọi trực tiếp Python của dự án.
 
-```bash
-python -m pip install -r requirements.txt
-python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 Để chạy riêng một giai đoạn, thay `tat-ca` bằng `nap`, `lam-sach`, `phan-tich` hoặc `bieu-do`. Chạy `nap` trước `lam-sach` để tạo bảng hợp nhất. Hai giai đoạn cuối đều đọc bảng sạch do `lam-sach` tạo.
-
-Chạy bộ kiểm thử từ thư mục gốc:
-
-```bash
-python -m pytest -q
-```
 
 ## Cau truc thu muc
 
